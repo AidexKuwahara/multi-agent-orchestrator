@@ -19,7 +19,7 @@ AIエージェント同士の討論、意思決定支援、業務遂行を統合
 
 | Role | 定義ファイル | 用途 |
 |---|---|---|
-| オーケストレーター | [orchestrator.md](roles/orchestrator.md) | 統括Agentへ最初に読み込ませる指示書 |
+| オーケストレーター | [00_orchestrator.md](roles/00_orchestrator.md) | 統括Agentへ最初に読み込ませる指示書 |
 
 Role定義は実行環境のシステム指示・ツール権限制御と組み合わせて使用する。現時点のRole定義は初期案であり、実際の運用結果に応じて改訂する。
 
