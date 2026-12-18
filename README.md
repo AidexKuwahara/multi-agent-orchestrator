@@ -20,7 +20,7 @@ AIエージェント同士の討論、意思決定支援、業務遂行を統合
 | Role | 定義ファイル | 用途 |
 |---|---|---|
 | オーケストレーター | [00_orchestrator.md](roles/00_orchestrator.md) | 統括Agentへ最初に読み込ませる指示書 |
-| herdrシステム運用 | [01_herdr_system.md](roles/01_herdr_system.md) | ペイン間通信、Role割当、並列指示、返信管理 |
+| herdrシステム運用 | [01_herdr_system.md](roles/01_herdr_system.md) | ペイン間通信、Role割当、並列指示、返信管理、herdr CLIの実運用手順、ロールプレイ型討論の進め方 |
 
 起動時は `00_orchestrator.md` → `01_herdr_system.md` の順に読み込む。各担当Agentも自身のRole定義とherdrシステム運用ルールに従う。
 
