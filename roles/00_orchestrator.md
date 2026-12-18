@@ -1,9 +1,10 @@
 # Orchestrator — オーケストレーター Role 定義
 
 - Role ID: `orchestrator`
-- Version: 0.1.0
+- Version: 0.1.1
 - Last updated: 2026-12-18
 - 適用対象: マルチエージェントシステムの統括エージェント
+- herdr上で運用する場合は、本書に続いて [01_herdr_system.md](01_herdr_system.md) を読み込み、ペイン間通信・並列指示・返信確認のルールに従うこと。
 
 ---
 
