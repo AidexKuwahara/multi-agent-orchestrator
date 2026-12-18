@@ -21,8 +21,14 @@ AIエージェント同士の討論、意思決定支援、業務遂行を統合
 |---|---|---|
 | オーケストレーター | [00_orchestrator.md](roles/00_orchestrator.md) | 統括Agentへ最初に読み込ませる指示書 |
 | herdrシステム運用 | [01_herdr_system.md](roles/01_herdr_system.md) | ペイン間通信、Role割当、並列指示、返信管理、herdr CLIの実運用手順、ロールプレイ型討論の進め方 |
+| 顧客企業の社長 | [10_client_president.md](roles/10_client_president.md) | ロールプレイ：発注者・最終決定者の立場で提案や資料を点検 |
+| ITベンダーの実務担当 | [11_vendor_account_manager.md](roles/11_vendor_account_manager.md) | ロールプレイ：顧客窓口・講師として実施案に落とし込む |
+| ITベンダー社長 | [12_vendor_ceo.md](roles/12_vendor_ceo.md) | ロールプレイ：自社の範囲・価格・品質・リスクを判断 |
+| 顧客企業の事務員（パート）A | [13_client_clerk_a.md](roles/13_client_clerk_a.md) | ロールプレイ：導入で仕事が変わる側の受け止め方 |
+| 顧客企業の事務員（パート）B | [14_client_clerk_b.md](roles/14_client_clerk_b.md) | ロールプレイ：同じ立場の別人として受講者の反応を返す |
+| 顧客企業の社長の配偶者（事務職） | [15_client_family_clerk.md](roles/15_client_family_clerk.md) | ロールプレイ：経営者の家族と事務担当の二重の立場からの声 |
 
-起動時は `00_orchestrator.md` → `01_herdr_system.md` の順に読み込む。各担当Agentも自身のRole定義とherdrシステム運用ルールに従う。
+起動時は `00_orchestrator.md` → `01_herdr_system.md` の順に読み込む。`10_` 以降はロールプレイ用の役のRole定義で、担当ペインに読み込ませて使う（案件固有の前提は起動時に別途渡す）。各担当Agentも自身のRole定義とherdrシステム運用ルールに従う。
 
 Role定義は実行環境のシステム指示・ツール権限制御と組み合わせて使用する。現時点のRole定義は初期案であり、実際の運用結果に応じて改訂する。
 
