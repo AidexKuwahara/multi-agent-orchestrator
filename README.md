@@ -69,6 +69,8 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 - 各ファイルの先頭のYAML（front matter）は、[schemas/](schemas/) のJSON Schemaで形式を定める（Role は `role.schema.json`、共通方針・実行環境・手順書・案件は `document.schema.json`、編成は `team.schema.json`）。
 - 版は semver（`MAJOR.MINOR.PATCH`）で、各ファイルの front matter の `version` に書く。teamファイルで、使う版を固定する。
 - teamの params が Role の宣言にあるか、`scenario_files` が実在するかは、JSON Schema だけでは検査できない。変換器 [tools/compose_team.py](tools/compose_team.py) がこれらを検査し、herdr 用の `team.toml` とメンバーごとの brief を生成する（生成物は git に入れない）。PyYAML は変換器だけの依存。
+- 変換器はリーダー（進行役）にも `brief_file` を出す。herdr 側では、リーダーの brief を `plan.json` の `brief_ack` で確かめる。メンバーは返信の `BRIEF_ACK` で確かめる。
+- `mode` は team ファイルの member、または `--mode MEMBER_ID=read|write` で指定する。どちらも無ければ `read`。`--goal` が無ければ team の `title` を `goal` にする。
 - 起動時の渡し方は、herdr 側の `brief_file` 対応が入るまで、従来どおり人が連結する。
 
 ### 案件の知見（notes）の扱い

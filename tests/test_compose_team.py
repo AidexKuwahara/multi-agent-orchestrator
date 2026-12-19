@@ -227,6 +227,103 @@ class ComposeTeamTest(unittest.TestCase):
             self.assertTrue(instructions_line)
             for line in instructions_line:
                 self.assertLess(len(line), 400)
+            self.assertIn('mode = "read"', toml)
+            self.assertNotIn('mode = "write"', toml)
+
+    def test_missing_required_params(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            team = (root / "teams" / "demo.yaml").read_text(encoding="utf-8")
+            team = team.replace("      label: 事務員A\n", "")
+            (root / "teams" / "demo.yaml").write_text(team, encoding="utf-8")
+            with self.assertRaises(ct.ComposeError) as ctx:
+                ct.compose_team(
+                    team_path=root / "teams" / "demo.yaml",
+                    out_dir=Path(tmp) / "out",
+                    root=root,
+                    panes={"orchestrator": "pane-1", "clerk": "pane-2"},
+                )
+            self.assertIn("必須 params", str(ctx.exception))
+
+    def test_scenario_path_escape_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            outside = root / "secret.md"
+            outside.write_text("OUTSIDE\n", encoding="utf-8")
+            team = (root / "teams" / "demo.yaml").read_text(encoding="utf-8")
+            team = team.replace(
+                "scenario_files: [context.md, notes/clerk.md]",
+                "scenario_files: [context.md, ../secret.md]",
+            )
+            (root / "teams" / "demo.yaml").write_text(team, encoding="utf-8")
+            with self.assertRaises(ct.ComposeError) as ctx:
+                ct.compose_team(
+                    team_path=root / "teams" / "demo.yaml",
+                    out_dir=Path(tmp) / "out",
+                    root=root,
+                    panes={"orchestrator": "pane-1", "clerk": "pane-2"},
+                )
+            self.assertIn("外を指している", str(ctx.exception))
+
+    def test_notes_distribution(self) -> None:
+        team_path = ROOT / "teams" / "ai-adoption-support.yaml"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            ct.compose_team(
+                team_path=team_path,
+                out_dir=out,
+                root=ROOT,
+                panes={
+                    "orchestrator": "pane-32",
+                    "clerk_a": "pane-40",
+                    "clerk_b": "pane-41",
+                },
+                selected_ids=["orchestrator", "clerk_a", "clerk_b"],
+            )
+            orch = (out / "briefs" / "orchestrator.md").read_text(encoding="utf-8")
+            clerk_a = (out / "briefs" / "clerk_a.md").read_text(encoding="utf-8")
+            clerk_b = (out / "briefs" / "clerk_b.md").read_text(encoding="utf-8")
+            self.assertIn("事務員A役", orch)
+            self.assertIn("事務員B役", orch)
+            self.assertIn("事務員A役", clerk_a)
+            self.assertNotIn("事務員B役", clerk_a)
+            self.assertIn("事務員B役", clerk_b)
+            self.assertNotIn("事務員A役", clerk_b)
+
+    def test_mode_and_goal_overrides(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            team = (root / "teams" / "demo.yaml").read_text(encoding="utf-8")
+            team = team.replace(
+                "role: client_clerk\n    role_version: 0.1.0\n",
+                "role: client_clerk\n    role_version: 0.1.0\n    mode: write\n",
+            )
+            (root / "teams" / "demo.yaml").write_text(team, encoding="utf-8")
+            out = Path(tmp) / "out"
+            ct.compose_team(
+                team_path=root / "teams" / "demo.yaml",
+                out_dir=out,
+                root=root,
+                panes={"orchestrator": "pane-1", "clerk": "pane-2"},
+                goal="点検する",
+            )
+            toml = (out / "team.toml").read_text(encoding="utf-8")
+            self.assertIn('goal = "点検する"', toml)
+            self.assertIn('mode = "write"', toml)
+            ct.compose_team(
+                team_path=root / "teams" / "demo.yaml",
+                out_dir=Path(tmp) / "out2",
+                root=root,
+                panes={"orchestrator": "pane-1", "clerk": "pane-2"},
+                modes={"clerk": "read"},
+            )
+            toml2 = (Path(tmp) / "out2" / "team.toml").read_text(encoding="utf-8")
+            self.assertIn('goal = "demo team"', toml2)
+            self.assertIn('mode = "read"', toml2)
+
+    def test_toml_escape_control_chars(self) -> None:
+        escaped = ct.toml_escape("a\nb\tc\x00d\x7fe")
+        self.assertEqual(escaped, "a\\nb\\tc\\u0000d\\u007fe")
 
 
 if __name__ == "__main__":

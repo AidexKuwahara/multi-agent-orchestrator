@@ -104,13 +104,50 @@ def new_brief_token() -> str:
 
 
 def toml_escape(value: str) -> str:
-    return (
-        value.replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t")
-    )
+    escaped: list[str] = []
+    for char in value:
+        code = ord(char)
+        if char == "\\":
+            escaped.append("\\\\")
+        elif char == '"':
+            escaped.append('\\"')
+        elif char == "\n":
+            escaped.append("\\n")
+        elif char == "\r":
+            escaped.append("\\r")
+        elif char == "\t":
+            escaped.append("\\t")
+        elif code < 0x20 or code == 0x7F:
+            escaped.append(f"\\u{code:04x}")
+        else:
+            escaped.append(char)
+    return "".join(escaped)
+
+
+def parse_mode_args(items: list[str]) -> dict[str, str]:
+    modes: dict[str, str] = {}
+    for item in items:
+        member_id, sep, mode = item.partition("=")
+        member_id = member_id.strip()
+        mode = mode.strip()
+        if not sep or not member_id or mode not in {"read", "write"}:
+            raise ComposeError(f"--mode は MEMBER_ID=read または MEMBER_ID=write の形: {item!r}")
+        if member_id in modes:
+            raise ComposeError(f"--mode が重複している: {member_id}")
+        modes[member_id] = mode
+    return modes
+
+
+def member_mode(member: dict[str, Any], cli_modes: dict[str, str] | None) -> str:
+    member_id = require_str(member.get("member_id"), "member_id")
+    if cli_modes and member_id in cli_modes:
+        return cli_modes[member_id]
+    raw = member.get("mode")
+    if raw is None or raw == "":
+        return "read"
+    if raw not in {"read", "write"}:
+        raise ComposeError(f"{member_id} の mode は read か write: {raw!r}")
+    return str(raw)
 
 
 def parse_pane_args(items: list[str]) -> dict[str, str]:
@@ -321,7 +358,7 @@ def render_team_toml(
         lines.append(f'role = "{toml_escape(member["role"])}"')
         lines.append(f'title = "{toml_escape(member["title"])}"')
         if member["role"] != HERDR_LEADER_ROLE:
-            lines.append('mode = "read"')
+            lines.append(f'mode = "{toml_escape(member["mode"])}"')
         lines.append(f'instructions = "{toml_escape(member["instructions"])}"')
         lines.append(f'brief_file = "{toml_escape(member["brief_file"])}"')
         lines.append("")
@@ -336,10 +373,13 @@ def compose_team(
     panes: dict[str, str],
     selected_ids: list[str] | None = None,
     tokens: dict[str, str] | None = None,
+    goal: str | None = None,
+    modes: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     team = require_mapping(load_yaml(team_path), str(team_path))
     team_id = require_str(team.get("id"), "team.id")
     title = str(team.get("title") or team_id)
+    goal_text = (goal or "").strip() or title
     scenario = require_mapping(team.get("scenario"), "scenario")
     runtime = require_mapping(team.get("runtime"), "runtime")
     policies = team.get("policies")
@@ -366,6 +406,9 @@ def compose_team(
     extra_panes = sorted(set(panes) - {m["member_id"] for m in chosen})
     if extra_panes:
         raise ComposeError("選んでいない member に --pane がある: " + ", ".join(extra_panes))
+    extra_modes = sorted(set(modes or {}) - {m["member_id"] for m in chosen})
+    if extra_modes:
+        raise ComposeError("選んでいない member に --mode がある: " + ", ".join(extra_modes))
 
     policy_texts = []
     for index, policy in enumerate(policies):
@@ -482,11 +525,12 @@ def compose_team(
                 "title": label,
                 "instructions": one_line(mission),
                 "brief_file": f"briefs/{member_id}.md",
+                "mode": member_mode(member, modes),
             }
         )
 
     team_toml = out_dir / "team.toml"
-    team_toml.write_text(render_team_toml(goal=title, members=toml_members), encoding="utf-8")
+    team_toml.write_text(render_team_toml(goal=goal_text, members=toml_members), encoding="utf-8")
     return {
         "team_toml": team_toml,
         "briefs": written_briefs,
@@ -519,6 +563,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="MEMBER_ID=PANE。選んだメンバー全員に必要",
     )
+    parser.add_argument(
+        "--mode",
+        action="append",
+        default=[],
+        help="MEMBER_ID=read または MEMBER_ID=write。省略時は team の mode、それも無ければ read",
+    )
+    parser.add_argument(
+        "--goal",
+        default=None,
+        help="team.toml の goal。省略時は team の title",
+    )
     return parser
 
 
@@ -534,6 +589,8 @@ def main(argv: list[str] | None = None) -> int:
             root=root,
             panes=parse_pane_args(args.pane),
             selected_ids=args.members or None,
+            goal=args.goal,
+            modes=parse_mode_args(args.mode) or None,
         )
     except ComposeError as exc:
         print(f"error: {exc}", file=sys.stderr)

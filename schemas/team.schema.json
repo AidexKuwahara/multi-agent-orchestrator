@@ -64,6 +64,10 @@
           "label": {
             "type": "string"
           },
+          "mode": {
+            "enum": ["read", "write"],
+            "description": "herdr の読取/書込。省略時は変換器が read にする。リーダーは herdr 側で読取固定。"
+          },
           "notes": {
             "type": "string"
           },
