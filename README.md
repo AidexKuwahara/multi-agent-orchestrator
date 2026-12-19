@@ -33,12 +33,14 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 |---|---|
 | [orchestration.md](playbooks/orchestration.md) | 起動時のプロトコル、討論プロトコル、タスク管理、意思決定、品質、停止条件、報告 |
 | [roleplay-review.md](playbooks/roleplay-review.md) | ロールプレイ型の討論・レビューの進め方（実運用の知見） |
+| [forum-agenda-template.md](playbooks/forum-agenda-template.md) | 協議（turn-forum）の議題の末尾に貼る共通の約束と、議題ごとの許可の欄 |
 
 ### Role一覧
 
 | Role ID | 種別 | 定義ファイル | 用途 |
 |---|---|---|---|
 | orchestrator | function（職能） | [orchestrator.md](roles/orchestrator.md) | 統括。目的の整理、編成、進行、統合、報告 |
+| factcheck | function | [factcheck.md](roles/factcheck.md) | 照合の担当。事実の主張を許可された一次資料で確かめて返す。選べる役割で、標準の編成には入れない |
 | client_president | persona（人物） | [client_president.md](roles/client_president.md) | 顧客企業の社長。発注者・最終決定者の立場で提案や資料を点検 |
 | vendor_account_manager | persona | [vendor_account_manager.md](roles/vendor_account_manager.md) | ITベンダーの実務担当。顧客窓口・講師として実施案に落とし込む |
 | vendor_ceo | persona | [vendor_ceo.md](roles/vendor_ceo.md) | ITベンダー社長。自社の範囲・価格・品質・リスクを判断 |
