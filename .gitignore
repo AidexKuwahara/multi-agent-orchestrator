@@ -1,0 +1,8 @@
+# 変換器の生成物
+/out/
+/generated/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
