@@ -165,12 +165,23 @@ class ForumCheckTest(unittest.TestCase):
         (d / "RESULT.md").write_text(text, encoding="utf-8")
         self.assertEqual(self.run_main(str(d))[0], 2)
 
-    def test_no_forum_log_warns(self) -> None:
+    def test_no_forum_log_is_input_error(self) -> None:
         d = self.copy("f01", draft_with(F01_ROWS))
         (d / "forum.log").unlink()
-        code, out, _ = self.run_main(str(d))
-        self.assertEqual(code, 0)
-        self.assertIn("forum.log が無い", out)
+        code, _, err = self.run_main(str(d))
+        self.assertEqual(code, 2)
+        self.assertIn("forum.log がありません", err)
+
+
+
+class ActionWordingTest(unittest.TestCase):
+    def test_negated_or_extended_action_is_rejected(self):
+        for bad in ("追加確認済みではない", "保留中", "結論への影響なしではない"):
+            self.assertFalse(fc.action_ok(bad), bad)
+
+    def test_action_with_reason_is_accepted(self):
+        for ok in ("保留", "保留（利用者の判断待ち）", "追加確認済み: #4 で答え済み", "結論への影響なし 理由は #13"):
+            self.assertTrue(fc.action_ok(ok), ok)
 
 
 if __name__ == "__main__":

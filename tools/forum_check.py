@@ -29,7 +29,7 @@ draft.md の点検表の書式
     | critic/w004/block=3/open-late | 保留（利用者の判断待ち） | outbox/critic/w004.md |
 
     - 対象：上の識別子。1行に1件。
-    - 処置：「追加確認済み」「保留」「結論への影響なし」のどれかで始める。後ろに
+    - 処置：「追加確認済み」「保留」「結論への影響なし」のどれかで始める。処置の語のすぐ後は、終わりか区切り（括弧・コロン・空白・読点）に限る（「保留中」「追加確認済みではない」は認めない）。後ろに
       括弧などで理由を足してよい。
     - 根拠：参照を1つ以上。投稿番号（#12）、ファイル名（forum.log、
       outbox/critic/w004.md など拡張子つき）、URL のどれか。
@@ -216,8 +216,21 @@ def check_rows(draft: str) -> dict[str, list[tuple[str, str]]]:
     return rows
 
 
+ACTION_TAIL = ("", "（", "(", "：", ":", " ", "\u3000", "、", "。")
+
+
+def action_ok(action: str) -> bool:
+    """処置の語のちょうど後が、終わりか区切り（括弧・コロン・空白・読点）のときだけ認める。"""
+    for a in ACTIONS:
+        if action.startswith(a):
+            rest = action[len(a):]
+            if rest == "" or rest.startswith(ACTION_TAIL[1:]):
+                return True
+    return False
+
+
 def row_problem(action: str, basis: str) -> str | None:
-    if not action.startswith(ACTIONS):
+    if not action_ok(action):
         return "処置が無い（" + "・".join(ACTIONS) + " のどれかで始める）"
     if not RE_REF.search(basis):
         return "根拠の参照が無い（#投稿番号・ファイル名・URL のどれか）"
@@ -238,7 +251,7 @@ def run(run_dir: Path, draft_path: Path) -> tuple[int, list[str]]:
     if log.is_file():
         targets_from_log(log.read_text(encoding="utf-8"), targets)
     else:
-        notes.append("注意: forum.log が無いため、届かなかった question・answer と拒否の照合は RESULT.md の分だけです")
+        raise InputError(f"forum.log がありません: {log}（届かなかった question・answer を確かめられないため、点検済みとは判定しない）")
 
     draft = draft_path.read_text(encoding="utf-8")
     problems: list[str] = []
