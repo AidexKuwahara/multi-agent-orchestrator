@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "document.schema.json",
+  "$comment": "schema version 0.1.0",
+  "title": "共通方針・実行環境・手順書・案件の文書の front matter",
+  "description": "policies/、runtimes/、playbooks/、scenarios/ の Markdown の先頭 YAML。",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "layer",
+    "title"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "layer": {
+      "enum": [
+        "policy",
+        "runtime",
+        "playbook",
+        "scenario"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string"
+    }
+  }
+}

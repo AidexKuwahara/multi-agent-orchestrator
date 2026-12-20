@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "role.schema.json",
+  "$comment": "schema version 0.1.1",
+  "title": "Role 定義の front matter",
+  "description": "roles/<id>.md の先頭 YAML。必須は id・version・kind・mission のみ。本文（Markdown）は人とLLMが読む。",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "kind",
+    "mission"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "ファイル名（拡張子なし）と一致させる"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "kind": {
+      "enum": [
+        "function",
+        "persona"
+      ],
+      "description": "function=職能、persona=人物（ロールプレイの役）"
+    },
+    "title": {
+      "type": "string",
+      "description": "人が読む名前（任意）"
+    },
+    "mission": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expertise": {
+      "$ref": "#/$defs/strings"
+    },
+    "perspective": {
+      "$ref": "#/$defs/strings"
+    },
+    "knows": {
+      "$ref": "#/$defs/strings"
+    },
+    "unknowns": {
+      "$ref": "#/$defs/strings"
+    },
+    "authority": {
+      "$ref": "#/$defs/strings",
+      "description": "できること"
+    },
+    "constraints": {
+      "$ref": "#/$defs/strings",
+      "description": "しないこと（共通方針にある禁止は繰り返さなくてよい）"
+    },
+    "outputs": {
+      "$ref": "#/$defs/strings"
+    },
+    "evaluation": {
+      "$ref": "#/$defs/strings"
+    },
+    "reporting": {
+      "$ref": "#/$defs/strings"
+    },
+    "params": {
+      "type": "object",
+      "description": "案件で差し替えてよい項目の宣言。口調もここ。宣言外の項目は案件で上書きできない。既定値は置かない（未指定なら不明として扱う）。",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "true なら team ファイルで必ず埋める"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

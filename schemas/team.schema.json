@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "team.schema.json",
+  "$comment": "schema version 0.1.1",
+  "title": "編成（teams/<案件>.yaml）",
+  "description": "案件で使う各層の版を固定し、メンバーごとに Role と params を割り当てる。params のキーが Role の宣言にあるかは、スキーマだけでは検査できない（検査手順は README 参照）。",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "scenario",
+    "runtime",
+    "policies",
+    "members"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "title": {
+      "type": "string"
+    },
+    "scenario": {
+      "$ref": "#/$defs/ref"
+    },
+    "runtime": {
+      "$ref": "#/$defs/ref"
+    },
+    "policies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ref"
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "member_id",
+          "role",
+          "role_version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "role_version": {
+            "$ref": "#/$defs/semver"
+          },
+          "label": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "playbooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/ref"
+            }
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "scenario_files": {
+            "type": "array",
+            "description": "このメンバーに渡す案件のファイル。scenarios/<scenario.id>/ からの相対パス。省略時は context.md だけを渡す。",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_./-]+\\.md$"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "ref": {
+      "type": "object",
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    }
+  }
+}
