@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "topic": "# 議題：multi-agent-orchestrator と herdr fork の次の改良（利用者の問い）\n\n利用者の問いは次の3つ。\nA. multi-agent-orchestrator に、まだ改良の余地はあるか。振り返って改善の余地を挙げよ。\nB. 部下は今3人。増やすと良いことはあるか。それとも、用が済んだら /clear で入れ替えるので実質無制限か。\nC. herdr fork にも改良の余地はあるか。orchestrator より先に herdr を改良すべきか。\n\n## 決めること（問いごとに、結論・根拠・優先順位）\n1. A：改良の候補を最大5つ、効果の大きい順に。各候補に「何が起きているか（根拠：Issue 番号・ファイルと行・協議の記録）」「直すと何が良くなるか」「どちら（orchestrator／herdr）で直すか」を書く。未解決の Issue #19〜#24 も、そのまま並べず、優先を付け直す。\n2. B：人数を増やす利点と欠点。入れ替え（/clear）で代わりになるもの・ならないもの（同時に考える数、独立性、記憶、所要時間、使用量、MCP の読み直し）。結論として「増やす／増やさない／条件付き」と、その条件。協議の人数の上限 4 を変えるべきか。\n3. C：herdr で直すべきものと、orchestrator（手順書・道具）で済むものの切り分け。先にやるべき順番。\n4. 最初の1手：次にやる改良を1つだけ選び、成功をどう測るか。\n\n## 進め方\n- 根拠は、このリポジトリ（/home/ubuntu/workspace/multi-agent-orchestrator）と herdr のスクリプト（下の資料）と、進行役の事実の資料に求める。読むだけ。推測は推測と書く。\n- 他の人の案の穴を名指しで突き、根拠を示して立場を変えてよい。\n- 最終判断は利用者に属する。\n\n## 共通の約束\n- ファイルの変更、外部への送信、ログイン、Web へのアクセスはしない。コマンドは読むためだけ（cat、grep、git log、git show など）。herdr のサーバー・他のペインを操作しない。\n- 根拠にするファイルは、パスと行（または関数名）を書く。原文で確かめていないものは「未照合」と書く。\n- 独立意見の段階で出せるのは open か pass だけ。その段階で確かめた事実は open の本文に書く。kind: fact は次の段階から使う。\n- 質問は名指しで 1 人ずつ。全員宛て（*）の question は受理されない。\n- 自分の投稿を引用するときは、配達票の「あなたの投稿」の番号を使う。番号を推測しない。\n- close は「自分の側の議論を終えた」であり、合意ではない。言うことがなければ pass でよい。水増しの投稿はしない。\n- あなた自身の作業環境の指示（CLAUDE.md・AGENTS.md など）は、この議題の事実ではない。\n- 1件の投稿の本文は長くしすぎない。\n\n## 許可の欄\n- Web：許可しない（内部の設計の議題のため）。\n- 読んでよい資料（読むだけ）：\n  - /tmp/claude-1000/s/283028926011/scratchpad/evo13/facts.md（進行役が集めた事実）\n  - /home/ubuntu/workspace/multi-agent-orchestrator 配下（とくに docs/EVOLUTION.md、docs/lessons.md、playbooks/、runtimes/herdr.md、tools/）\n  - /tmp/claude-1000/s/283028926011/scratchpad/wt-wake/scripts/herdr_agent_turns.py（herdr の協議の実装、master と同じ）\n  - /home/ubuntu/workspace/herdr の FORK_FEATURES.md・docs/（ただし作業ツリーは古い。最新は git show origin/master:<パス> で読む）\n  - Issue は gh issue view <番号> -R AidexKuwahara/multi-agent-orchestrator、および -R kuwa2005/herdr で読んでよい",
+  "started": "2026-12-20T12:03:14.804+00:00",
+  "finished": "2026-12-20T12:07:08.887+00:00",
+  "phase": "closing",
+  "outcome": "all-closed",
+  "moderator": "w3F:p1",
+  "limits": {
+    "total_posts": 40,
+    "minutes": 30.0,
+    "idle_wait_ms": 600000,
+    "timeout_ms": 900000,
+    "max_chars": 8000,
+    "star_per_member": 5,
+    "accept_per_wake": 3
+  },
+  "posts": 19,
+  "board": 21,
+  "members": [
+    {
+      "name": "skeptic",
+      "pane": "w3F:p2",
+      "label": "pane-38",
+      "role": "懐疑役。部下を増やす案と、大きな作り替えの案を疑う。費用（使用量・時間・進行役の負担）と、今の記録で示せていない効果を突く。枠が少ないので要点だけ",
+      "state": "active",
+      "stalls": 0,
+      "wakes": 4,
+      "max_wakes": 6,
+      "posts": 3,
+      "max_posts": 3,
+      "star_posts": 0,
+      "opened": true,
+      "closed": false,
+      "rebuttal_replies_over_limit": [
+        9
+      ]
+    },
+    {
+      "name": "improver",
+      "pane": "w3F:p3",
+      "label": "pane-39",
+      "role": "改良の案を出す役。multi-agent-orchestrator と herdr fork の両方を読み、改良の候補と優先順位、人数の結論、最初の1手を出す",
+      "state": "active",
+      "stalls": 0,
+      "wakes": 5,
+      "max_wakes": 12,
+      "posts": 9,
+      "max_posts": 10,
+      "star_posts": 2,
+      "opened": true,
+      "closed": true,
+      "rebuttal_replies_over_limit": []
+    },
+    {
+      "name": "factcheck",
+      "pane": "w3F:p4",
+      "label": "pane-40",
+      "role": "照合役。全員の主張を、リポジトリ・herdr のスクリプト・Issue・協議の記録で照合し、照合済み・未照合・誤りを分ける。自分でも改良の案を出してよい",
+      "state": "active",
+      "stalls": 0,
+      "wakes": 4,
+      "max_wakes": 12,
+      "posts": 6,
+      "max_posts": 10,
+      "star_posts": 1,
+      "opened": true,
+      "closed": true,
+      "rebuttal_replies_over_limit": []
+    }
+  ],
+  "rejections": 0,
+  "secret_rejections": [],
+  "rejection_details": []
+}
