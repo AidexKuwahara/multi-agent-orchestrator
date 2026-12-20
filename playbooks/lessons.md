@@ -1,6 +1,6 @@
 ---
 id: lessons
-version: 0.4.0
+version: 0.5.0
 layer: playbook
 title: 学びの台帳（案件の振り返りから得た運用規則）
 summary: 実案件の振り返りで見つけた失敗と、それを防ぐために採った規則。オーケストレーターは案件の開始前に読み、終了後に追記する。
@@ -8,7 +8,7 @@ summary: 実案件の振り返りで見つけた失敗と、それを防ぐた�
 
 # 学びの台帳
 
-- Version: 0.4.0（0.4.0 で L-010 を追加、L-009 の #53 をマージ済みに更新。0.3.0 で L-009 を追加。0.2.0 で書き方を変更：規則ごとの反映先、根拠の種類、独立確認の状態。L-008 を追加）
+- Version: 0.5.0（0.5.0 で L-010 に #64・#65 の反映と効果の確認（m10）を追加。0.4.0 で L-010 を追加、L-009 の #53 をマージ済みに更新。0.3.0 で L-009 を追加。0.2.0 で書き方を変更：規則ごとの反映先、根拠の種類、独立確認の状態。L-008 を追加）
 - Last updated: 2026-12-20
 - 使う人: [orchestrator](../roles/orchestrator.md) の Role を持つ Agent
 - 書き方（[orchestration.md](orchestration.md) 13.2）:
@@ -134,7 +134,13 @@ summary: 実案件の振り返りで見つけた失敗と、それを防ぐた�
   1. 協議の後の点検を draft.md の点検表に書き、`tools/forum_check.py` で記入漏れを機械で止める。一括実行では各回の後でこれが通るまで結論を書かない。→ [tools/forum_check.py](../tools/forum_check.py)、[runtimes/herdr.md](../runtimes/herdr.md) 9.8 の 6・7
   2. 照合役・唯一の当事者・批判役に少ない枠を置かない。照合役は資料の有無を始める前に確かめ、無ければ到達点を根拠不足の検出に限る。照合は fact の件数で評価しない。→ [orchestration.md](orchestration.md) Step 2、runtimes/herdr.md 第10章
   3. 複数の課題を1回で協議するときは、課題ごとに判定か保留の理由を draft.md に残す。最低1往復の義務は水増しを生むので置かない。→ [forum-agenda-template.md](forum-agenda-template.md)
-  4. 配達票に「上限後も自分宛て question への answer は可能」を書く、RESULT.md の表示を形式の判定と分かる名前にする。→ herdr fork の PR（ランナー側。マージは利用者の判断）。それまでは runtimes/herdr.md 9.8 の 8・9
-  - 未反映：close・上限の人に名指しの反論を届ける仕組み（課題 #18。起こす条件・上限外の受理・終了判定を組で設計する）。1回の協議に入れる課題の数、Codex の枠、Web の許可（利用者の判断）。
+  4. 配達票に「上限後も自分宛て question への answer は可能」を書く、RESULT.md の表示を形式の判定と分かる名前にする。→ kuwa2005/herdr #64（2026-12-20 マージ）、runtimes/herdr.md 9.8 の 8・9
+  5. close・上限の人も、名指しの rebuttal で起こし、上限の外で1つの rebuttal に1通・合わせて3通まで応じられるようにする（課題 #18）。→ kuwa2005/herdr #65、runtimes/herdr.md 9.8 の 10
+  - 未反映：1回の協議に入れる課題の数、Codex の枠、Web の許可（利用者の判断）。
+- 効果の確認（2026-12-20、議題 m10。f10 と同じ3課題を新しい規則と #65 のランナーで再協議。1回だけの比較で、議題の文面・参加者の文脈も違うので、効果の大きさは言えない）：
+  - 本人に届かなかった名指しの反論 2件→0件。未回答の質問 1件→0件。forum_check の点検の対象 4件→0件
+  - 枠を使い切った pane-38 が、名指しの rebuttal #13 に例外で agree（#15）し、#17 で起こされて読んだ（forum.log deliver upto=18）
+  - 照合役（pane-40、posts=10、読んでよい資料あり）は主張22件を照合済み12・未照合5・根拠不足5に分け、#6 の指摘で manager の案が #14 で4点変わった。fact の kind は今回も0件で、照合は rebuttal・agree の本文に書かれた
+  - 進行役は回の後に draft.md を書き（サブエージェントの下書きを照合）、forum_check が 0 で終わった
 - 根拠：turn-forum の記録（x30 の f01〜f10、retro の RESULT.md・posts/・draft.md）。一時領域にあり、当時の記録のみ。社内 wiki の議事録（multi-agent-orchestrator/議事録/架空30課題）。
 - 確認：独立確認済み（critic pane-39・ops pane-38・architect pane-40 が原記録で数え直した、2026-12-20 の協議 R #1 #2 #3 #7）。結論の草案は critic が判定し、指摘を直した。
