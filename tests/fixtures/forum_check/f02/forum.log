@@ -1,0 +1,34 @@
+2026-12-20T04:36:45.871+00:00 member=critic wake=w001 event=deliver upto=0 phase=opening
+2026-12-20T04:36:45.872+00:00 member=finance wake=w002 event=deliver upto=0 phase=opening
+2026-12-20T04:36:45.872+00:00 member=pm wake=w003 event=deliver upto=0 phase=opening
+2026-12-20T04:37:26.118+00:00 member=critic wake=w001 event=accepted seq=1 kind=open to=*
+2026-12-20T04:37:34.877+00:00 member=finance wake=w002 event=accepted seq=2 kind=open to=*
+2026-12-20T04:37:37.653+00:00 member=pm wake=w003 event=accepted seq=3 kind=open to=*
+2026-12-20T04:37:37.880+00:00 event=phase phase=discussion
+2026-12-20T04:37:37.886+00:00 member=critic wake=w004 event=deliver upto=3 phase=discussion
+2026-12-20T04:37:37.887+00:00 member=finance wake=w005 event=deliver upto=3 phase=discussion
+2026-12-20T04:37:37.887+00:00 member=pm wake=w006 event=deliver upto=3 phase=discussion
+2026-12-20T04:38:16.901+00:00 member=finance wake=w005 event=accepted seq=4 kind=answer to=critic
+2026-12-20T04:38:16.902+00:00 member=finance wake=w005 event=accepted seq=5 kind=rebuttal to=pm
+2026-12-20T04:38:26.675+00:00 member=pm wake=w006 event=accepted seq=6 kind=rebuttal to=critic
+2026-12-20T04:38:26.676+00:00 member=pm wake=w006 event=accepted seq=7 kind=rebuttal to=finance
+2026-12-20T04:38:26.676+00:00 member=pm wake=w006 event=accepted seq=8 kind=question to=finance
+2026-12-20T04:38:26.900+00:00 member=finance wake=w007 event=deliver upto=8 phase=discussion
+2026-12-20T04:38:26.901+00:00 member=pm wake=w008 event=deliver upto=8 phase=discussion
+2026-12-20T04:38:27.191+00:00 member=critic wake=w004 event=accepted seq=9 kind=rebuttal to=pm
+2026-12-20T04:38:27.191+00:00 member=critic wake=w004 event=accepted seq=10 kind=question to=finance
+2026-12-20T04:38:27.191+00:00 member=critic wake=w004 event=rejected block=3 code=open-late
+2026-12-20T04:38:27.904+00:00 member=critic wake=w009 event=deliver upto=10 phase=discussion
+2026-12-20T04:38:45.099+00:00 member=finance wake=w007 event=accepted seq=11 kind=close to=*
+2026-12-20T04:38:45.911+00:00 member=finance wake=w010 event=deliver upto=11 phase=discussion
+2026-12-20T04:39:01.100+00:00 member=finance wake=w010 event=accepted seq=12 kind=pass to=critic
+2026-12-20T04:39:05.607+00:00 member=critic wake=w009 event=accepted seq=13 kind=agree to=finance
+2026-12-20T04:39:05.607+00:00 member=critic wake=w009 event=accepted seq=14 kind=agree to=pm
+2026-12-20T04:39:06.024+00:00 member=pm wake=w008 event=accepted seq=15 kind=rebuttal to=finance
+2026-12-20T04:39:06.920+00:00 member=pm wake=w011 event=deliver upto=15 phase=discussion
+2026-12-20T04:39:45.203+00:00 member=pm wake=w011 event=accepted seq=16 kind=rebuttal to=critic
+2026-12-20T04:39:45.203+00:00 member=pm wake=w011 event=accepted seq=17 kind=agree to=critic
+2026-12-20T04:39:45.203+00:00 member=pm wake=w011 event=accepted seq=18 kind=close to=*
+2026-12-20T04:39:45.930+00:00 member=critic wake=w012 event=deliver upto=18 phase=discussion
+2026-12-20T04:40:13.157+00:00 member=critic wake=w012 event=accepted seq=19 kind=close to=*
+2026-12-20T04:40:13.935+00:00 event=end outcome=all-closed
