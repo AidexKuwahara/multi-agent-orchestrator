@@ -1,0 +1,35 @@
+2026-12-20T04:33:22.706+00:00 member=critic wake=w001 event=deliver upto=0 phase=opening
+2026-12-20T04:33:22.707+00:00 member=pm wake=w002 event=deliver upto=0 phase=opening
+2026-12-20T04:33:22.707+00:00 member=sales wake=w003 event=deliver upto=0 phase=opening
+2026-12-20T04:34:06.442+00:00 member=sales wake=w003 event=accepted seq=1 kind=open to=*
+2026-12-20T04:34:06.982+00:00 member=critic wake=w001 event=accepted seq=2 kind=open to=*
+2026-12-20T04:34:18.784+00:00 member=pm wake=w002 event=accepted seq=3 kind=open to=*
+2026-12-20T04:34:19.715+00:00 event=phase phase=discussion
+2026-12-20T04:34:19.725+00:00 member=critic wake=w004 event=deliver upto=3 phase=discussion
+2026-12-20T04:34:19.725+00:00 member=pm wake=w005 event=deliver upto=3 phase=discussion
+2026-12-20T04:34:19.726+00:00 member=sales wake=w006 event=deliver upto=3 phase=discussion
+2026-12-20T04:34:47.396+00:00 member=sales wake=w006 event=accepted seq=4 kind=rebuttal to=*
+2026-12-20T04:35:02.019+00:00 member=pm wake=w005 event=accepted seq=5 kind=rebuttal to=critic
+2026-12-20T04:35:02.019+00:00 member=pm wake=w005 event=accepted seq=6 kind=rebuttal to=sales
+2026-12-20T04:35:02.019+00:00 member=pm wake=w005 event=accepted seq=7 kind=question to=sales
+2026-12-20T04:35:02.737+00:00 member=sales wake=w007 event=deliver upto=7 phase=discussion
+2026-12-20T04:35:02.738+00:00 member=pm wake=w008 event=deliver upto=7 phase=discussion
+2026-12-20T04:35:10.740+00:00 member=critic wake=w004 event=accepted seq=8 kind=rebuttal to=pm
+2026-12-20T04:35:10.740+00:00 member=critic wake=w004 event=accepted seq=9 kind=rebuttal to=sales
+2026-12-20T04:35:10.740+00:00 member=critic wake=w004 event=accepted seq=10 kind=question to=pm
+2026-12-20T04:35:11.743+00:00 member=critic wake=w009 event=deliver upto=10 phase=discussion
+2026-12-20T04:35:35.742+00:00 member=pm wake=w008 event=accepted seq=11 kind=rebuttal to=sales
+2026-12-20T04:35:35.742+00:00 member=pm wake=w008 event=accepted seq=12 kind=question to=sales
+2026-12-20T04:35:35.751+00:00 member=pm wake=w010 event=deliver upto=12 phase=discussion
+2026-12-20T04:35:36.159+00:00 member=sales wake=w007 event=accepted seq=13 kind=answer to=pm
+2026-12-20T04:35:36.159+00:00 member=sales wake=w007 event=accepted seq=14 kind=close to=*
+2026-12-20T04:35:36.754+00:00 member=sales wake=w011 event=deliver upto=14 phase=discussion
+2026-12-20T04:35:48.981+00:00 member=critic wake=w009 event=accepted seq=15 kind=rebuttal to=sales
+2026-12-20T04:35:48.982+00:00 member=critic wake=w009 event=accepted seq=16 kind=agree to=pm
+2026-12-20T04:35:55.959+00:00 member=sales wake=w011 event=accepted seq=17 kind=pass to=pm
+2026-12-20T04:36:06.997+00:00 member=pm wake=w010 event=accepted seq=18 kind=answer to=critic
+2026-12-20T04:36:06.997+00:00 member=pm wake=w010 event=accepted seq=19 kind=rebuttal to=critic
+2026-12-20T04:36:07.762+00:00 member=critic wake=w012 event=deliver upto=19 phase=discussion
+2026-12-20T04:36:35.990+00:00 member=critic wake=w012 event=accepted seq=20 kind=agree to=pm
+2026-12-20T04:36:35.991+00:00 member=critic wake=w012 event=accepted seq=21 kind=close to=*
+2026-12-20T04:36:36.767+00:00 event=end outcome=all-closed
