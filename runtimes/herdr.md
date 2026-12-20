@@ -1,6 +1,6 @@
 ---
 id: herdr
-version: 0.11.0
+version: 0.12.0
 layer: runtime
 title: herdr システム制約・ペイン運用ルール
 summary: herdr上でオーケストレーターと各Agentが連携するための、環境固有の前提・制約・通信方法・CLIの実運用手順。
@@ -8,7 +8,7 @@ summary: herdr上でオーケストレーターと各Agentが連携するため�
 
 # herdr システム制約・ペイン運用ルール
 
-- Version: 0.11.0（0.11.0 で 9.8 に開始前の照合（forum_precheck.py、課題 #21）、第11章に部下の起動し直し（課題 #24）を追加。0.10.0 で第10章の Codex の枠を利用者の判断として確定。0.9.0 で 9.8 に close・上限後の名指しの反論の届け直し（Issue #18）を追加。0.8.0 で 9.8 に forum_check.py での点検、一括実行の関門、RESULT.md の対立点の読み方、上限後の answer を追加し、第10章の posts=3 の置き場所を限定（L-010）。0.7.0 で 9.8 の協議の終了時の確認に、quiet での終了の読み方と、名指しの answer・question の不達の確かめ方を追加。0.6.0 で 9.8 に協議の終了時の確認と、議題に貼る共通の約束へのリンクを追加。0.5.0 で第6章の直接対話の例外・9.3/9.4 の位置づけ・9.8・第10章を追加。0.4.0 でファイル回答と turn-dialog。0.3.0 は旧 `roles/01_herdr_system.md` 0.2.0 から分割）
+- Version: 0.12.0（0.12.0 で 9.8 の precheck を通さない起動例を外し、関門の記録（手順 11）と第10章の比較の観察（L-012）を追加。0.11.0 で 9.8 に開始前の照合（forum_precheck.py、課題 #21）、第11章に部下の起動し直し（課題 #24）を追加。0.10.0 で第10章の Codex の枠を利用者の判断として確定。0.9.0 で 9.8 に close・上限後の名指しの反論の届け直し（Issue #18）を追加。0.8.0 で 9.8 に forum_check.py での点検、一括実行の関門、RESULT.md の対立点の読み方、上限後の answer を追加し、第10章の posts=3 の置き場所を限定（L-010）。0.7.0 で 9.8 の協議の終了時の確認に、quiet での終了の読み方と、名指しの answer・question の不達の確かめ方を追加。0.6.0 で 9.8 に協議の終了時の確認と、議題に貼る共通の約束へのリンクを追加。0.5.0 で第6章の直接対話の例外・9.3/9.4 の位置づけ・9.8・第10章を追加。0.4.0 でファイル回答と turn-dialog。0.3.0 は旧 `roles/01_herdr_system.md` 0.2.0 から分割）
 - Last updated: 2026-12-20
 - 適用対象: herdr上で動作するオーケストレーターおよび各AIエージェント
 - 層: 実行環境（runtime）。組み立て順は「共通方針 → **実行環境** → Role → 案件」。上位の層（[共通方針](../policies/common.md)）の制約を本書で緩めない。
@@ -283,17 +283,10 @@ HERDR_PANE_ID=w3F:p4 herdr-turns turn-dialog --to pane-39 --rounds 3 \
 
 3〜4人に、進行役の中継なしで名指しの質問・反論・事実確認をし合わせるときは、herdr fork の `turn-forum` を使う（kuwa2005/herdr #51。マージ前は、その作業ツリーの `scripts/herdr_agent_turns.py` を直接実行する）。
 
+始める前に、同じ引数を `tools/forum_precheck.py` に渡して、役・発言の枠・資料を規則（[orchestration.md](../playbooks/orchestration.md) Step 2）と照らす。終了コードが 0 でなければ協議を始めない（課題 #21、[学びの台帳](../playbooks/lessons.md) L-011）。起動は、引数を配列にして両方に同じものを渡す次の形だけで行う。precheck を通さずに `turn-forum start` を直接打つ例は載せない（records/forums/2026-12-21-pipeline-ab、A #7）。
+
 ```bash
 # 進行役のペインから。進行役は参加者にならない
-HERDR_PANE_ID=<進行役の pane_id> herdr-turns turn-forum start \
-  --member <pane>=ops:posts=3 --member <pane>=critic --member <pane>=architect \
-  --role "ops=..." --role "critic=..." --role "architect=..." \
-  --topic-file agenda.md --run-dir "$WORKDIR/forum1" --minutes 30
-```
-
-始める前に、同じ引数を `tools/forum_precheck.py` に渡して、役・発言の枠・資料を規則（[orchestration.md](../playbooks/orchestration.md) Step 2）と照らす。終了コードが 0 でなければ協議を始めない（課題 #21、[学びの台帳](../playbooks/lessons.md) L-011）。起動スクリプトでは、引数を配列にして両方に同じものを渡す。
-
-```bash
 ARGS=(--member <pane>=ops:posts=3 --member <pane>=critic --member <pane>=architect
       --role "ops=..." --role "critic=..." --role "architect=..."
       --topic-file agenda.md --run-dir "$WORKDIR/forum1" --minutes 30)
@@ -325,6 +318,7 @@ HERDR_PANE_ID=<進行役の pane_id> herdr-turns turn-forum start "${ARGS[@]}"
 8. RESULT.md の「対立点」は形式の判定である。反論された側がその rebuttal に agree したときだけ解消とみなすので、本文で撤回・受け入れを書いた投稿も残る。解消したかは投稿を読んで決める。
 9. 個人の発言の上限に達した人も、自分宛ての question への answer は出せる（全体の上限・起床の上限・終了条件は別に効く）。配達票にこの案内が無い版のランナーでは、議題に書き添える。
 10. close した人と個人の発言の上限に達した人も、自分宛て（名指し）の未読の rebuttal があれば起こされ、それに応じる rebuttal・agree・answer を、1つの rebuttal に1通、合わせて3通まで出せる（kuwa2005/herdr #65、Issue #18）。3通を使い切った後の名指しの反論と、起床・全体・時間の上限で届かなかった反論は「本人に届かなかった名指しの反論」に残るので、手順 2〜4 で点検する。#65 より前のランナーでは、close 後・上限後の反論は起床の対象にならない。
+11. 協議1回ごとに、[records/forum-gates.md](../records/forum-gates.md) に関門の記録を1行足す（precheck の rc と注意の本文・それへの判断、forum_check の rc、返事・議事録の前に 0 だったか、各段のおおよその所要）。precheck の注意は「読んだ」と書くのではなく、注意の本文と、そのまま始めた理由か直した内容を書く。道具を足すかは、この記録が5回分たまってから見直す（[orchestration.md](../playbooks/orchestration.md) 13.2、records/forums/2026-12-21-pipeline-ab）。
 - 2026-12-19 の試行：3人で約5分・投稿21件。参加者どうしで読み違いを訂正し合った（[学びの台帳](../playbooks/lessons.md) L-008）。
 
 ## 10. エージェントごとの性質（2026-12 時点）
@@ -334,8 +328,8 @@ HERDR_PANE_ID=<進行役の pane_id> herdr-turns turn-forum start "${ARGS[@]}"
 | エージェント | 性質 | 運用 |
 |---|---|---|
 | Codex（例 pane-38） | 使用量の上限が低い。画像を作れる | 短く答えられる役割を渡し、字数の上限を付ける。相互確認のラウンドには原則呼ばない。turn-forum では `posts=3`（利用者の判断 2026-12-20。名指しの反論への応答は #65 で上限の外に3通まで。観点が欠かせない案件だけ `posts=5` まで）。ただし照合役・唯一の当事者・批判役には置かない（[orchestration.md](../playbooks/orchestration.md) Step 2、L-010）。返事がないときは、まず上限に達していないかを確かめる（L-005） |
-| Claude Code（例 pane-40） | 代替画面で動くため、画面から長文を読めない | 回答は必ずファイルで受け取る（9.5） |
-| Cursor（Grok、例 pane-39） | 画面から数百行を読める | 回答はファイルで受け取るのを基本にする |
+| Claude Code（例 pane-40） | 代替画面で動くため、画面から長文を読めない。比較の2回とも、根拠を引いて相手の立場へ動いた（n=1 ずつ、L-012） | 回答は必ずファイルで受け取る（9.5） |
+| Cursor（Grok、例 pane-39） | 画面から数百行を読める。役を入れ替えた比較の2回とも、発言の上限まで使い、最初の立場を保った（n=1 ずつ。records/forums/2026-12-21-pipeline-ab、L-012） | 回答はファイルで受け取るのを基本にする。重い判断の協議では、Grok の最初の立場がそのまま結論になっていないかを見る（L-012） |
 
 ## 11. 部下のペインを起動し直す（2026-12-20 時点）
 
