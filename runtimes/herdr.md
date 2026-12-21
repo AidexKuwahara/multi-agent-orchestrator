@@ -1,6 +1,6 @@
 ---
 id: herdr
-version: 0.13.0
+version: 0.16.0
 layer: runtime
 title: herdr システム制約・ペイン運用ルール
 summary: herdr上でオーケストレーターと各Agentが連携するための、環境固有の前提・制約・通信方法・CLIの実運用手順。
@@ -9,7 +9,7 @@ summary: herdr上でオーケストレーターと各Agentが連携するため�
 # herdr システム制約・ペイン運用ルール
 
 - Version: 0.16.0（0.16.0 で 9.5 に turn-ask-many と send_keys の宛先ログ、9.8 に result.json と forum_check の版の確認（#71〜#73）を追加。0.15.0 で 9.5 に turn-ask の --require-idle、9.8 に turn-forum status と協議の配達の旗（#69・#70）を追加。0.14.0 で 9.5 を、herdr 0.9.22 の実サーバーでの確認と turn-ask を既定にする書き方に更新。0.13.0 で 9.5 に herdr fork の turn-ask・--require-idle・宛先ログ（#67・#68）を追加。0.12.0 で 9.8 の precheck を通さない起動例を外し、関門の記録（手順 11）と第10章の比較の観察（L-012）を追加。0.11.0 で 9.8 に開始前の照合（forum_precheck.py、課題 #21）、第11章に部下の起動し直し（課題 #24）を追加。0.10.0 で第10章の Codex の枠を利用者の判断として確定。0.9.0 で 9.8 に close・上限後の名指しの反論の届け直し（Issue #18）を追加。0.8.0 で 9.8 に forum_check.py での点検、一括実行の関門、RESULT.md の対立点の読み方、上限後の answer を追加し、第10章の posts=3 の置き場所を限定（L-010）。0.7.0 で 9.8 の協議の終了時の確認に、quiet での終了の読み方と、名指しの answer・question の不達の確かめ方を追加。0.6.0 で 9.8 に協議の終了時の確認と、議題に貼る共通の約束へのリンクを追加。0.5.0 で第6章の直接対話の例外・9.3/9.4 の位置づけ・9.8・第10章を追加。0.4.0 でファイル回答と turn-dialog。0.3.0 は旧 `roles/01_herdr_system.md` 0.2.0 から分割）
-- Last updated: 2026-12-20
+- Last updated: 2026-12-21
 - 適用対象: herdr上で動作するオーケストレーターおよび各AIエージェント
 - 層: 実行環境（runtime）。組み立て順は「共通方針 → **実行環境** → Role → 案件」。上位の層（[共通方針](../policies/common.md)）の制約を本書で緩めない。
 
