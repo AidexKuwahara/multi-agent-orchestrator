@@ -184,5 +184,70 @@ class ActionWordingTest(unittest.TestCase):
             self.assertTrue(fc.action_ok(ok), ok)
 
 
+class ForumCheckResultJsonTest(ForumCheckTest):
+    """result.json（herdr-turns/forum-result version 1）を読む経路。"""
+
+    def write_json(self, d: Path, **overrides) -> None:
+        import json
+
+        data = {
+            "format": "herdr-turns/forum-result",
+            "version": 1,
+            "unseen_rebuttals": [{"seq": 12, "sender": "a", "to": "b"}],
+            "unanswered": [{"seq": 15, "sender": "a", "to": "b", "cannot_answer": None}],
+            "rejections": [{"member": "critic", "wake": "w004", "block": 3, "code": "open-late"}],
+        }
+        data.update(overrides)
+        (d / "result.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def test_targets_come_from_result_json(self) -> None:
+        d = self.copy("f01", draft_with("| #12 | 保留 | #12 |\n| #15 | 保留 | #15 |\n"))
+        self.write_json(d)
+        code, out, _err = self.run_main(str(d))
+        self.assertEqual(code, 1)
+        self.assertIn("critic/w004/block=3/open-late", out)
+        self.assertIn("result.json", out)
+
+    def test_result_json_complete_passes(self) -> None:
+        rows = "| #12 | 保留 | #12 |\n| #15 | 保留 | #15 |\n| critic/w004/block=3/open-late | 結論への影響なし | #2 |\n"
+        d = self.copy("f01", draft_with(rows + F01_ROWS))
+        self.write_json(d)
+        code, out, _err = self.run_main(str(d))
+        self.assertEqual(code, 0, out)
+
+    def test_unknown_json_version_stops(self) -> None:
+        d = self.copy("f01", draft_with(F01_ROWS))
+        self.write_json(d, version=2)
+        code, _out, err = self.run_main(str(d))
+        self.assertEqual(code, 2)
+        self.assertIn("版", err)
+
+    def test_wrong_format_or_shape_stops(self) -> None:
+        for overrides in ({"format": "other"}, {"unanswered": [{"no_seq": 1}]}, {"rejections": None}):
+            with self.subTest(overrides=overrides):
+                d = self.copy("f01", draft_with(F01_ROWS))
+                self.write_json(d, **overrides)
+                code, _out, _err = self.run_main(str(d))
+                self.assertEqual(code, 2)
+                import shutil as _sh
+                _sh.rmtree(d)
+
+    def test_versioned_result_md_without_json_stops(self) -> None:
+        d = self.copy("f01", draft_with(F01_ROWS))
+        text = (d / "RESULT.md").read_text(encoding="utf-8")
+        (d / "RESULT.md").write_text("<!-- herdr-turns/forum-result version=1 -->\n" + text, encoding="utf-8")
+        code, _out, err = self.run_main(str(d))
+        self.assertEqual(code, 2)
+        self.assertIn("result.json", err)
+
+    def test_unknown_result_md_version_stops(self) -> None:
+        d = self.copy("f01", draft_with(F01_ROWS))
+        text = (d / "RESULT.md").read_text(encoding="utf-8")
+        (d / "RESULT.md").write_text("<!-- herdr-turns/forum-result version=9 -->\n" + text, encoding="utf-8")
+        self.write_json(d)
+        code, _out, _err = self.run_main(str(d))
+        self.assertEqual(code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

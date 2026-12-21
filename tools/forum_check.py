@@ -6,6 +6,14 @@
 記入の検査だけを行う。内容の正しさや対立の解消は判定しない。自動の再送・修正も
 しない。一括実行では、各回の後にこれが 0 で終わるまで次の回へ進まない。
 
+結果の版（herdr-turns/forum-result）
+    run-dir に result.json があれば、まず format と version を確かめ、知っている版
+    （version 1）なら点検の対象を result.json から取り出す（RESULT.md の見出しは
+    読まない）。知らない版なら入力エラーで止まる。RESULT.md の1行目に版のコメント
+    （<!-- herdr-turns/forum-result version=N -->）があるのに result.json が無いとき
+    も、書き込みに失敗した結果として入力エラーにする。版の無い古い RESULT.md は、
+    これまでどおり見出しから読む。
+
 点検の対象（run-dir から取り出すもの）
     RESULT.md の「本人に届かなかった名指しの反論」  → 識別子 #<投稿番号>
     RESULT.md の「未回答の質問」                    → 識別子 #<投稿番号>
@@ -51,6 +59,7 @@ draft.md の点検表の書式
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass, field
@@ -77,6 +86,11 @@ RE_REF = re.compile(r"#\d+|https?://\S+|[\w./-]+\.(?:md|log|jsonl|json|txt|py|sh
 
 class InputError(Exception):
     pass
+
+
+RESULT_FORMAT = "herdr-turns/forum-result"
+KNOWN_RESULT_VERSIONS = {1}
+RE_RESULT_VERSION = re.compile(r"^<!--\s*herdr-turns/forum-result\s+version=(\d+)\s*-->\s*$")
 
 
 @dataclass
@@ -237,6 +251,41 @@ def row_problem(action: str, basis: str) -> str | None:
     return None
 
 
+def result_md_version(text: str) -> int | None:
+    """RESULT.md の1行目の版。コメントが無ければ None（版の無い古い形）。"""
+    first = text.split("\n", 1)[0].strip()
+    m = RE_RESULT_VERSION.match(first)
+    return int(m.group(1)) if m else None
+
+
+def targets_from_result_json(path: Path) -> dict[str, Target]:
+    """result.json（version 1）から点検の対象を取り出す。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise InputError(f"result.json を読めません: {e}") from e
+    if not isinstance(data, dict) or data.get("format") != RESULT_FORMAT:
+        raise InputError(f"result.json の format が {RESULT_FORMAT} ではありません")
+    version = data.get("version")
+    if version not in KNOWN_RESULT_VERSIONS:
+        raise InputError(f"result.json の版 {version!r} を知りません（このツールが読めるのは {sorted(KNOWN_RESULT_VERSIONS)}）")
+    targets: dict[str, Target] = {}
+    try:
+        for item in data["unseen_rebuttals"]:
+            add(targets, f"#{int(item['seq'])}", "本人に届かなかった名指しの反論")
+        for item in data["unanswered"]:
+            add(targets, f"#{int(item['seq'])}", "未回答の質問")
+        for item in data["rejections"]:
+            add(
+                targets,
+                reject_id(str(item["member"]), str(item["wake"]), str(item["block"]), str(item["code"])),
+                "受理しなかった投稿",
+            )
+    except (KeyError, TypeError, ValueError) as e:
+        raise InputError(f"result.json の形が version {version} と合いません: {e!r}") from e
+    return targets
+
+
 def run(run_dir: Path, draft_path: Path) -> tuple[int, list[str]]:
     if not run_dir.is_dir():
         raise InputError(f"run-dir がありません: {run_dir}")
@@ -245,8 +294,19 @@ def run(run_dir: Path, draft_path: Path) -> tuple[int, list[str]]:
         raise InputError(f"RESULT.md がありません: {result}")
     if not draft_path.is_file():
         raise InputError(f"draft.md がありません: {draft_path}")
-    targets = targets_from_result(result.read_text(encoding="utf-8"))
+    result_text = result.read_text(encoding="utf-8")
+    md_version = result_md_version(result_text)
+    if md_version is not None and md_version not in KNOWN_RESULT_VERSIONS:
+        raise InputError(f"RESULT.md の版 {md_version} を知りません（このツールが読めるのは {sorted(KNOWN_RESULT_VERSIONS)}）")
+    result_json = run_dir / "result.json"
     notes: list[str] = []
+    if result_json.is_file():
+        targets = targets_from_result_json(result_json)
+        notes.append("点検の対象は result.json（herdr-turns/forum-result）から取り出しました")
+    elif md_version is not None:
+        raise InputError(f"RESULT.md に版 {md_version} があるのに result.json がありません（書き込みに失敗した可能性）")
+    else:
+        targets = targets_from_result(result_text)
     log = run_dir / "forum.log"
     if log.is_file():
         targets_from_log(log.read_text(encoding="utf-8"), targets)
