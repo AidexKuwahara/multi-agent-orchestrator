@@ -8,7 +8,7 @@ summary: herdr上でオーケストレーターと各Agentが連携するため�
 
 # herdr システム制約・ペイン運用ルール
 
-- Version: 0.13.0（0.13.0 で 9.5 に herdr fork の turn-ask・--require-idle・宛先ログ（#67・#68）を追加。0.12.0 で0.12.0 で 9.8 の precheck を通さない起動例を外し、関門の記録（手順 11）と第10章の比較の観察（L-012）を追加。0.11.0 で 9.8 に開始前の照合（forum_precheck.py、課題 #21）、第11章に部下の起動し直し（課題 #24）を追加。0.10.0 で第10章の Codex の枠を利用者の判断として確定。0.9.0 で 9.8 に close・上限後の名指しの反論の届け直し（Issue #18）を追加。0.8.0 で 9.8 に forum_check.py での点検、一括実行の関門、RESULT.md の対立点の読み方、上限後の answer を追加し、第10章の posts=3 の置き場所を限定（L-010）。0.7.0 で 9.8 の協議の終了時の確認に、quiet での終了の読み方と、名指しの answer・question の不達の確かめ方を追加。0.6.0 で 9.8 に協議の終了時の確認と、議題に貼る共通の約束へのリンクを追加。0.5.0 で第6章の直接対話の例外・9.3/9.4 の位置づけ・9.8・第10章を追加。0.4.0 でファイル回答と turn-dialog。0.3.0 は旧 `roles/01_herdr_system.md` 0.2.0 から分割）
+- Version: 0.14.0（0.14.0 で 9.5 を、herdr 0.9.22 の実サーバーでの確認と turn-ask を既定にする書き方に更新。0.13.0 で 9.5 に herdr fork の turn-ask・--require-idle・宛先ログ（#67・#68）を追加。0.12.0 で 9.8 の precheck を通さない起動例を外し、関門の記録（手順 11）と第10章の比較の観察（L-012）を追加。0.11.0 で 9.8 に開始前の照合（forum_precheck.py、課題 #21）、第11章に部下の起動し直し（課題 #24）を追加。0.10.0 で第10章の Codex の枠を利用者の判断として確定。0.9.0 で 9.8 に close・上限後の名指しの反論の届け直し（Issue #18）を追加。0.8.0 で 9.8 に forum_check.py での点検、一括実行の関門、RESULT.md の対立点の読み方、上限後の answer を追加し、第10章の posts=3 の置き場所を限定（L-010）。0.7.0 で 9.8 の協議の終了時の確認に、quiet での終了の読み方と、名指しの answer・question の不達の確かめ方を追加。0.6.0 で 9.8 に協議の終了時の確認と、議題に貼る共通の約束へのリンクを追加。0.5.0 で第6章の直接対話の例外・9.3/9.4 の位置づけ・9.8・第10章を追加。0.4.0 でファイル回答と turn-dialog。0.3.0 は旧 `roles/01_herdr_system.md` 0.2.0 から分割）
 - Last updated: 2026-12-20
 - 適用対象: herdr上で動作するオーケストレーターおよび各AIエージェント
 - 層: 実行環境（runtime）。組み立て順は「共通方針 → **実行環境** → Role → 案件」。上位の層（[共通方針](../policies/common.md)）の制約を本書で緩めない。
@@ -260,7 +260,8 @@ for p in 2 3 4; do ( ./ask.sh w39:p$p "$(cat q_p$p.txt)" ) & done; wait
   - `herdr-turns turn-ask --pane <pane> --out <絶対パス> --prompt-file <file> [--timeout-min N]`：pane_ask.py と同じ規約（nonce の完全一致、終端行 ANSWER_END、催促1回、終了コード 0〜3）。最後の行に結果の JSON を出す。重複したラベルには送らない（2）。
   - `herdr agent prompt --require-idle`：idle・done 以外（working・blocked・unknown）には入力の前に断る。能力の無い古いサーバーには何も送らず `capability_unavailable` で終わる。
   - サーバーログに宛先が残る：`event="api.input.target"` の `pane_id`（解決後）・`outcome`・`error_code`、`agent.prompt` の終わりは `api.input.completed`。本文は残らない。配送不明のときの (2) は、これで届いた先まで決められる。
-  - どれも、使えるのは**利用者が herdr を更新し、サーバーを起動し直した後**（起動し直しは利用者の許可が要る。第11章）。それまでは pane_ask.py とこの節の確かめ方を使う。更新の後に `herdr status --json` の `capabilities.agent_prompt_require_idle` が true なら、新しいサーバーである。
+  - 2026-12-21 に利用者が herdr 0.9.22 へ更新し、実サーバーで確かめた：`capabilities.agent_prompt_require_idle` が true。作業中の自ペインへの `--require-idle` は `agent_not_idle` で断られ（rc=1）、ログに `outcome="rejected"`・`pane_id` が残った。`turn-ask` は pane-40 で受理（rc=0）、ログに `queued` と `api.input.completed outcome="completed"` が残り、本文は残らなかった。
+  - これからは単発の問いに `turn-ask` を使ってよい。pane_ask.py は、`herdr status --json` で上の能力が false のサーバー（更新前の環境）向けに残す。どちらを使っても、終了コードの読み方は同じ。
 - 回答ファイルは、相手が書ける作業用フォルダに置く。読み取り専用で動かしている相手には、書き出しを頼めない。その場合は字数の上限を付け、読めなかった部分だけを再送してもらう。
 - 取り出した結果が空のときは、返信がないのではなく、画面外に流れた可能性をまず疑う。
 
