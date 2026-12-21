@@ -36,6 +36,9 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 | [orchestration.md](playbooks/orchestration.md) | 起動時のプロトコル、討論プロトコル、タスク管理、意思決定、品質、停止条件、報告 |
 | [roleplay-review.md](playbooks/roleplay-review.md) | ロールプレイ型の討論・レビューの進め方（実運用の知見） |
 | [forum-agenda-template.md](playbooks/forum-agenda-template.md) | 協議（turn-forum）の議題の末尾に貼る共通の約束と、議題ごとの許可の欄 |
+| [lessons.md](playbooks/lessons.md) | 学びの台帳。失敗・原因・規則・根拠と、防ぐ失敗の「出来事のタグ」 |
+
+議論1回ごとの記録は [records/consults.jsonl](records/consults.jsonl) に残し、[tools/evolve.py](tools/evolve.py) で始める前の確認（brief）、記録（add）、見直しの合図（review）を行う（[orchestration.md](playbooks/orchestration.md) 13.5）。
 
 ### Role一覧
 

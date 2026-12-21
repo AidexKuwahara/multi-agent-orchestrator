@@ -1,6 +1,8 @@
 # 協議の関門の記録
 
-協議1回ごとに1行足す（[orchestration.md](../playbooks/orchestration.md) 13.2、[runtimes/herdr.md](../runtimes/herdr.md) 9.8 の 11）。関門を飛ばした回数と各段の所要を数え、道具を足すか・手順の切り方を変えるかを決める材料にする。5回分たまったら見直す（records/forums/2026-12-21-pipeline-ab）。
+**2026-12-21 で凍結。以後の協議の関門は、議論の台帳 [records/consults.jsonl](consults.jsonl) の行に入れ、表は `python3 tools/evolve.py gates` で見る（[orchestration.md](../playbooks/orchestration.md) 13.5、L-013）。下の5行は台帳にも写してある（c0002〜c0006）。**
+
+以下は凍結前の説明。協議1回ごとに1行足す（[orchestration.md](../playbooks/orchestration.md) 13.2、[runtimes/herdr.md](../runtimes/herdr.md) 9.8 の 11）。関門を飛ばした回数と各段の所要を数え、道具を足すか・手順の切り方を変えるかを決める材料にする。5回分たまったら見直す（records/forums/2026-12-21-pipeline-ab）。
 
 - 案件の固有名・顧客情報・認証情報は書かない。協議の名前は短い仮名でよい。
 - 「precheck の注意と判断」は、注意の本文（要旨でよい）と、そのまま始めた理由か直した内容を書く。「読んだ」とだけは書かない。注意が無ければ「なし」。
