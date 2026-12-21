@@ -12,7 +12,7 @@ scenario:
   version: 0.1.1
 runtime:
   id: herdr
-  version: 0.17.0
+  version: 0.18.0
 policies:
   - id: common
     version: 0.2.0
