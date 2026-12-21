@@ -1,6 +1,6 @@
 ---
 id: herdr
-version: 0.20.0
+version: 0.21.0
 layer: runtime
 title: herdr システム制約・ペイン運用ルール
 summary: herdr上でオーケストレーターと各Agentが連携するための、環境固有の前提・制約・通信方法・CLIの実運用手順。
@@ -8,7 +8,7 @@ summary: herdr上でオーケストレーターと各Agentが連携するため�
 
 # herdr システム制約・ペイン運用ルール
 
-- Version: 0.20.0（0.20.0 で 9.8 の手順 11（関門の記録）の記録先を議論の台帳（tools/evolve.py、orchestration.md 13.5）へ移した。0.19.0 で 9.5 に turn-notify（#77）を追加し、send-text と Enter の競合が稼働中の herdr で直ったことを反映。0.18.0 で 9.5 に send-text と Enter の競合（#76）を追加。0.17.0 で 9.5 に使用量の上限のヒント（#74）を追加。0.16.0 で 9.5 に turn-ask-many と send_keys の宛先ログ、9.8 に result.json と forum_check の版の確認（#71〜#73）を追加。0.15.0 で 9.5 に turn-ask の --require-idle、9.8 に turn-forum status と協議の配達の旗（#69・#70）を追加。0.14.0 で 9.5 を、herdr 0.9.22 の実サーバーでの確認と turn-ask を既定にする書き方に更新。0.13.0 で 9.5 に herdr fork の turn-ask・--require-idle・宛先ログ（#67・#68）を追加。0.12.0 で 9.8 の precheck を通さない起動例を外し、関門の記録（手順 11）と第10章の比較の観察（L-012）を追加。0.11.0 で 9.8 に開始前の照合（forum_precheck.py、課題 #21）、第11章に部下の起動し直し（課題 #24）を追加。0.10.0 で第10章の Codex の枠を利用者の判断として確定。0.9.0 で 9.8 に close・上限後の名指しの反論の届け直し（Issue #18）を追加。0.8.0 で 9.8 に forum_check.py での点検、一括実行の関門、RESULT.md の対立点の読み方、上限後の answer を追加し、第10章の posts=3 の置き場所を限定（L-010）。0.7.0 で 9.8 の協議の終了時の確認に、quiet での終了の読み方と、名指しの answer・question の不達の確かめ方を追加。0.6.0 で 9.8 に協議の終了時の確認と、議題に貼る共通の約束へのリンクを追加。0.5.0 で第6章の直接対話の例外・9.3/9.4 の位置づけ・9.8・第10章を追加。0.4.0 でファイル回答と turn-dialog。0.3.0 は旧 `roles/01_herdr_system.md` 0.2.0 から分割）
+- Version: 0.21.0（0.21.0 で 9.5 に受信キュー・打ちかけの見張り・pane move の既定の無効・turn-notify のキュー経由・--ledger-out・安全な更新（kuwa2005/herdr #79・#80）を追加。0.20.0 で 9.8 の手順 11（関門の記録）の記録先を議論の台帳（tools/evolve.py、orchestration.md 13.5）へ移した。0.19.0 で 9.5 に turn-notify（#77）を追加し、send-text と Enter の競合が稼働中の herdr で直ったことを反映。0.18.0 で 9.5 に send-text と Enter の競合（#76）を追加。0.17.0 で 9.5 に使用量の上限のヒント（#74）を追加。0.16.0 で 9.5 に turn-ask-many と send_keys の宛先ログ、9.8 に result.json と forum_check の版の確認（#71〜#73）を追加。0.15.0 で 9.5 に turn-ask の --require-idle、9.8 に turn-forum status と協議の配達の旗（#69・#70）を追加。0.14.0 で 9.5 を、herdr 0.9.22 の実サーバーでの確認と turn-ask を既定にする書き方に更新。0.13.0 で 9.5 に herdr fork の turn-ask・--require-idle・宛先ログ（#67・#68）を追加。0.12.0 で 9.8 の precheck を通さない起動例を外し、関門の記録（手順 11）と第10章の比較の観察（L-012）を追加。0.11.0 で 9.8 に開始前の照合（forum_precheck.py、課題 #21）、第11章に部下の起動し直し（課題 #24）を追加。0.10.0 で第10章の Codex の枠を利用者の判断として確定。0.9.0 で 9.8 に close・上限後の名指しの反論の届け直し（Issue #18）を追加。0.8.0 で 9.8 に forum_check.py での点検、一括実行の関門、RESULT.md の対立点の読み方、上限後の answer を追加し、第10章の posts=3 の置き場所を限定（L-010）。0.7.0 で 9.8 の協議の終了時の確認に、quiet での終了の読み方と、名指しの answer・question の不達の確かめ方を追加。0.6.0 で 9.8 に協議の終了時の確認と、議題に貼る共通の約束へのリンクを追加。0.5.0 で第6章の直接対話の例外・9.3/9.4 の位置づけ・9.8・第10章を追加。0.4.0 でファイル回答と turn-dialog。0.3.0 は旧 `roles/01_herdr_system.md` 0.2.0 から分割）
 - Last updated: 2026-12-21
 - 適用対象: herdr上で動作するオーケストレーターおよび各AIエージェント
 - 層: 実行環境（runtime）。組み立て順は「共通方針 → **実行環境** → Role → 案件」。上位の層（[共通方針](../policies/common.md)）の制約を本書で緩めない。
@@ -266,6 +266,11 @@ for p in 2 3 4; do ( ./ask.sh w39:p$p "$(cat q_p$p.txt)" ) & done; wait
   - 複数のペインへ同時に問うときは `herdr-turns turn-ask-many --to <pane>=<絶対パス>[=<問いの絶対パス>] …（2〜8）--prompt-file <file>`（kuwa2005/herdr #71）。規約は turn-ask と同じで、宛先ごとに1行、最後に全体の1行の JSON を出す。2つの宛先が同じペイン、回答ファイルの重複、回答ファイルと問いのファイルの重なりは、誰にも送らず 2。終了コードは全宛先のうち一番注意が要るもの（3＞1＞2＞0）。シェルの背景実行で turn-ask を並べる代わりに使う。2026-12-21 に pane-39・pane-40 へ同時に問い、両方受理を確かめた。
   - `agent.send_keys` もサーバーログに宛先を残す（#73。稼働中のサーバーに入るのは、更新と起動し直しの後）。
   - 他のペインへ回答の要らない連絡や返事を送るときは `herdr-turns turn-notify --pane <pane> --text-file <file>` を使う（kuwa2005/herdr #77）。相手が idle・done になるまでサーバーの状態イベントで待ち（`--wait-min`、既定30分）、`agent prompt --require-idle` で送る。作業中の入力欄に貼り付けたり割り込んだりしない。終了コードは 0 送った／2 送っていない／3 配送不明（再送しない）。2026-12-21 に作業中の pane-40 へ送り、手すきになった直後（13〜18秒後）に届くことを確かめた。相手が依頼の中で `send-text` と `send-keys Enter` の手順を指定していても、turn-notify で届けてよい（届け方の指定で、文面の指定ではない）。`pane send-text` のすぐ後に `pane send-keys Enter` を送ると Cursor などが Enter を改行として取り込む不具合は、herdr 0.9.24（#76）で直り、2026-12-21 に稼働中のサーバーへ入れた（実機で確認済み）。turn-ask・turn-ask-many の送る前の待ちも、同じイベント待ちになった。
+  - 受信キュー（kuwa2005/herdr #79・#80、2026-12-21 マージ。稼働中のサーバーへの反映はサーバーの入れ替えの後）：サーバーが `agent_input_queue` に対応していれば、turn-notify は本文をサーバーの受信キュー（`herdr agent enqueue`）に預けてすぐ戻る（`result: queued`、終了コード 0）。サーバーは、相手が手すきで確認待ちでなく、利用者がそのペインで打ちかけでないときに1件ずつ入れる。届いたかを確かめるなら `--wait-delivered`（期限内に届かなければ取り消して not_sent）か `herdr agent queue --id <queue_id>`。対応していないサーバーでは、これまでどおり手すきまで待って送る。
+  - 打ちかけの見張り：利用者がペインに打ってまだ Enter を押していない間、`agent prompt --require-idle` は `agent_user_drafting` で断り、キューは待つ。キューから入れた直後の1ターンの間は `agent_settling` で断る。herdr-turns はどちらも「入力の前に断った」と扱う（turn-ask は not_sent、協議などは待ち直す）。打ちかけは既定で時間切れにならないので、相手のペインに打ちかけが残ると連絡が届かない。届かないときは `herdr agent queue` の `waiting_reason` を見て、利用者に Enter を押してもらう。
+  - `pane move` は既定で無効（`[advanced] pane_move = false`）。自動化から使わない（L-015）。
+  - 議論の台帳：turn-ask-many・turn-forum に `--ledger-out /abs/ledger.json` を付けると、役・ペイン・AI と、機械で分かる失敗が JSON に出る。`python3 tools/evolve.py add … --from-ledger /abs/ledger.json` で台帳に読み込む（orchestration.md 13.5）。
+  - herdr の更新は `scripts/herdr-safe-update.sh`（herdr fork。`--dry-run` で手順を確かめる）。サーバーの入れ替え（live-handoff）を含むので、行う前に利用者の許可を得る。
   - 回答がそろわない（1）とき、turn-ask / turn-ask-many は相手の画面の下40行に使用量の上限らしき表示があれば `usage_limit_hint` に1行だけ出す（#74）。補助の手がかりで、終了コードは変わらず、再送も起動し直しもしない。Codex のペインで返事が来ないときは、まずこれを見て、無ければこれまでどおり `herdr pane read` で確かめる（上限と分かっても、役の交代は進行役が決める）。
 - 回答ファイルは、相手が書ける作業用フォルダに置く。読み取り専用で動かしている相手には、書き出しを頼めない。その場合は字数の上限を付け、読めなかった部分だけを再送してもらう。
 - 取り出した結果が空のときは、返信がないのではなく、画面外に流れた可能性をまず疑う。

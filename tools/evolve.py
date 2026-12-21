@@ -11,6 +11,8 @@
         --changed user="返事に直し方の手順を足した（a_user.md）" \\
         --incident subordinate-fact-miss:重="照合役が原文の記載を見落とした" \\
         --evidence "当時の記録のみ"                      # 議論が終わったら足す
+    python3 tools/evolve.py add --name … --kind ask-many --from-ledger /abs/ledger.json \\
+        --evidence "当時の記録のみ"                      # herdr-turns の --ledger-out から役と出来事を読む
     python3 tools/evolve.py amend --ref c0007 --incident ...   # 後から分かったことを足す
     python3 tools/evolve.py review [--mark]             # 見直しの合図と観察を出す
     python3 tools/evolve.py gates                       # 協議の関門の表（forum-gates.md の続き）
@@ -506,9 +508,51 @@ def deny_or_stop(args: argparse.Namespace) -> list[str]:
     return deny
 
 
+# herdr の pane list が出す AI の名前を、この台帳の呼び名にそろえる。
+# この環境では Cursor のペインが Grok を動かしている（pane-39）。
+AGENT_ALIASES = {"cursor": "grok"}
+LEDGER_FORMAT = "herdr-turns/ledger"
+
+
+def load_herdr_ledger(path: Path) -> tuple[str | None, list[dict[str, str]], list[dict[str, str]]]:
+    """herdr-turns の --ledger-out の JSON から (種類, 役, 出来事) を読む。
+
+    役の AI は AGENT_ALIASES でそろえる。AI が分からない役は "unknown"。出来事は
+    機械で分かったものだけで、重さは「軽」（重いかは進行役が --incident で足す）。
+    """
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as err:
+        raise InputError(f"--from-ledger を読めない（{err}）") from err
+    if data.get("format") != LEDGER_FORMAT or data.get("version") != 1:
+        raise InputError(f"--from-ledger の形式が違う（format={data.get('format')} version={data.get('version')}）")
+    kind = data.get("kind") if data.get("kind") in KINDS else None
+    roles = []
+    for r in data.get("roles") or []:
+        agent = str(r.get("agent") or "unknown").lower()
+        role = {"role": str(r.get("role")), "agent": AGENT_ALIASES.get(agent, agent)}
+        if r.get("pane"):
+            role["pane"] = str(r["pane"])
+        roles.append(role)
+    incidents = []
+    for i in data.get("incidents") or []:
+        tag = str(i.get("tag"))
+        if tag not in TAGS:
+            raise InputError(f"--from-ledger に知らないタグ {tag}（evolve.py の TAGS を確かめる）")
+        incidents.append({"tag": tag, "severity": "軽", "note": "（道具の記録）" + str(i.get("note") or "")})
+    return kind, roles, incidents
+
+
 def cmd_add(args: argparse.Namespace) -> int:
     rows = load_ledger(args.ledger)
     roles = [parse_role(s) for s in args.role]
+    machine_incidents: list[dict[str, str]] = []
+    if args.from_ledger:
+        kind, ledger_roles, machine_incidents = load_herdr_ledger(args.from_ledger)
+        if kind and kind != args.kind:
+            raise InputError(f"--kind {args.kind} と --from-ledger の種類 {kind} が違う")
+        given = {r["role"] for r in roles}
+        roles += [r for r in ledger_roles if r["role"] not in given]
     if not roles:
         raise InputError("--role が1つ以上要る（1人への質問でも役名と AI を書く）")
     names = [r["role"] for r in roles]
@@ -524,7 +568,7 @@ def cmd_add(args: argparse.Namespace) -> int:
         "kind": args.kind,
         "roles": roles,
         "changed": [parse_changed(s, set(names)) for s in args.changed],
-        "incidents": [parse_incident(s) for s in args.incident],
+        "incidents": machine_incidents + [parse_incident(s) for s in args.incident],
         "evidence": require_evidence(args.evidence),
     }
     if args.requester:
@@ -601,6 +645,8 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--name", required=True, help="短い仮名（固有名・顧客名を入れない）")
     a.add_argument("--kind", required=True, choices=KINDS)
     a.add_argument("--role", action="append", default=[], help="役名=AI[@ペイン]（繰り返す）")
+    a.add_argument("--from-ledger", type=Path,
+                   help="herdr-turns の --ledger-out の JSON。役と、機械で分かった出来事を読む（--role が優先）")
     a.add_argument("--changed", action="append", default=[], help="役名=その役の指摘で結論・案が何と変わったか（根拠）")
     a.add_argument("--incident", action="append", default=[], help="タグ[:重|:軽]=一言")
     a.add_argument("--evidence", help="根拠のパス（records/forums/… など）か「当時の記録のみ」")
