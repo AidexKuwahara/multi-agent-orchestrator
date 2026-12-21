@@ -9,3 +9,6 @@ __pycache__/
 
 # herdr のセッションログ（案件の中身を含むためコミットしない）
 herdrlog.md
+
+# 伏せる語の一覧など、リポジトリに載せない手元の設定（tools/evolve.py）
+/.local/
