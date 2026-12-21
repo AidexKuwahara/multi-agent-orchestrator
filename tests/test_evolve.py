@@ -171,6 +171,51 @@ class AddTest(unittest.TestCase):
         self.assertEqual(self.env.run("amend", "--ref", "c0001", "--evidence", "e")[0], 1)
 
 
+class FromLedgerTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.env = Env()
+
+    def tearDown(self) -> None:
+        self.env.close()
+
+    def ledger(self, payload: dict) -> str:
+        path = Path(self.env.tmp.name) / "ledger.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return str(path)
+
+    def test_roles_and_machine_incidents_are_read_and_aliased(self) -> None:
+        path = self.ledger({
+            "format": "herdr-turns/ledger", "version": 1, "kind": "ask-many",
+            "roles": [{"role": "skeptic", "pane": "w3F:p3", "agent": "cursor"},
+                      {"role": "user", "pane": "w3F:p4", "agent": "claude"},
+                      {"role": "p3", "pane": "w3F:p2", "agent": None}],
+            "incidents": [{"tag": "send-busy", "note": "not_sent 1: p3"}],
+        })
+        rc, _, err = self.env.run("add", "--name", "x", "--kind", "ask-many", "--from-ledger", path,
+                                  "--role", "user=claude@w3F:p4", "--evidence", "e")
+        self.assertEqual(rc, 0, err)
+        row = self.env.rows()[0]
+        self.assertEqual(row["roles"][0], {"role": "user", "agent": "claude", "pane": "w3F:p4"})
+        self.assertIn({"role": "skeptic", "agent": "grok", "pane": "w3F:p3"}, row["roles"])
+        self.assertIn({"role": "p3", "agent": "unknown", "pane": "w3F:p2"}, row["roles"])
+        self.assertEqual(row["incidents"][0]["tag"], "send-busy")
+        self.assertEqual(row["incidents"][0]["severity"], "軽")
+
+    def test_wrong_format_kind_or_tag_is_refused(self) -> None:
+        cases = [
+            {"format": "other", "version": 1},
+            {"format": "herdr-turns/ledger", "version": 1, "kind": "forum", "roles": []},
+            {"format": "herdr-turns/ledger", "version": 1, "kind": "ask-many",
+             "roles": [{"role": "a", "agent": "claude"}], "incidents": [{"tag": "made-up"}]},
+        ]
+        for payload in cases:
+            with self.subTest(payload=payload):
+                rc, _, _ = self.env.run("add", "--name", "x", "--kind", "ask-many",
+                                        "--from-ledger", self.ledger(payload), "--evidence", "e")
+                self.assertEqual(rc, 1)
+        self.assertFalse(self.env.ledger.exists())
+
+
 class SignalTest(unittest.TestCase):
     def setUp(self) -> None:
         self.env = Env()

@@ -12,7 +12,7 @@ scenario:
   version: 0.1.1
 runtime:
   id: herdr
-  version: 0.20.0
+  version: 0.21.0
 policies:
   - id: common
     version: 0.2.0
@@ -23,7 +23,7 @@ members:
     label: オーケストレーター（進行役）
     playbooks:
       - id: orchestration
-        version: 0.11.0
+        version: 0.12.0
       - id: lessons
         version: 0.10.0
       - id: roleplay-review
