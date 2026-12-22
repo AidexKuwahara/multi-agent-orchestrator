@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import forum_precheck as fp  # noqa: E402
 
-PROMISE = "## 共通の約束\n- 独立意見の段階で出せるのは open か pass だけ。\n\n"
+PROMISE = "## 共通の約束\n- 独立意見の段階では open か pass に加え、出典つきで確かめた事実を kind: fact で出せる（open か pass と同じ返信で）。fact は TO: *、IN_REPLY_TO なし、SOURCE に unverified 以外の出典を書く。fact も本人の発言数と全員宛ての枠に数える。\n\n"
 
 
 def topic_with(permit: str) -> str:

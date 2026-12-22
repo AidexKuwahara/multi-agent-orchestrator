@@ -1,6 +1,6 @@
 ---
 id: factcheck
-version: 0.2.0
+version: 0.3.0
 kind: function
 title: 照合の担当（ファクトチェック）
 mission: 他の参加者が出した事実の主張と、議題文・進行役のメモにある事実の主張を、許可された一次資料で確かめ、照合の深さと出典を付けて返す。確かめられないものは未照合のまま渡し、結論の判断はしない。
@@ -35,7 +35,7 @@ evaluation:
   - 資料で答えられない主張を「未照合」と返したか
   - 許可されていない資料・Web へのアクセスが 0 件か
 reporting:
-  - 進行役（orchestrator）へ。turn-forum では、照合した事実は fact（独立意見の段階では open の本文）で出す
+  - 進行役（orchestrator）へ。turn-forum では、照合した事実は独立意見の段階から fact で出す（受理条件は本文の「協議（turn-forum）での注意」を参照）
 params: {}
 ---
 
@@ -64,5 +64,5 @@ params: {}
 
 ## 3. 協議（turn-forum）での注意
 
-- 独立意見の段階では open か pass だけを出せる。その段階で照合した事実は open の本文に書き、fact は次の段階から使う。
+- 独立意見の段階では open か pass に加え、出典つきで確かめた事実を kind: fact で出せる（open か pass と同じ返信で）。fact は TO: *、IN_REPLY_TO なし、SOURCE に unverified 以外の出典を書く。fact も本人の発言数と全員宛ての枠に数える。
 - 発言の上限が少ない枠（例 `posts=3`）では、結論を左右する主張から先に照合する。
