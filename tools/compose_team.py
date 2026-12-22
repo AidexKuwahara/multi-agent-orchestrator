@@ -20,7 +20,9 @@ except ImportError as exc:  # pragma: no cover - 環境依存
         "PyYAML が入っていない。インストールせずに止める。変換器だけが PyYAML を使う。"
     ) from exc
 
-TEAM_MAX_PANES = 4
+# 人数の上限は既定で無い（利用者の判断 2026-12-22。herdr の turn-team も kuwa2005/herdr #84 で上限を外した）。
+# 何人を使うかは進行役が決める（playbooks/orchestration.md Step 2：必要な最小）。--max-panes で上限を付けられる。
+TEAM_MAX_PANES: int | None = None
 TEAM_MIN_PANES = 2
 LEADER_ROLE_ID = "orchestrator"
 HERDR_LEADER_ROLE = "leader"
@@ -167,9 +169,22 @@ def parse_pane_args(items: list[str]) -> dict[str, str]:
     return panes
 
 
+def parse_max_panes(value: int | None) -> int | None:
+    if value is None:
+        return TEAM_MAX_PANES
+    if not isinstance(value, int) or isinstance(value, bool) or value < TEAM_MIN_PANES:
+        raise ComposeError(
+            f"--max-panes は {TEAM_MIN_PANES} 以上の整数: {value!r}"
+        )
+    return value
+
+
 def select_members(
-    members: list[dict[str, Any]], selected_ids: list[str] | None
+    members: list[dict[str, Any]],
+    selected_ids: list[str] | None,
+    max_panes: int | None = TEAM_MAX_PANES,
 ) -> list[dict[str, Any]]:
+    max_panes = parse_max_panes(max_panes)
     by_id = {}
     for member in members:
         member_id = require_str(member.get("member_id"), "member_id")
@@ -190,15 +205,16 @@ def select_members(
     else:
         chosen = list(members)
 
-    if len(chosen) > TEAM_MAX_PANES:
+    if max_panes is not None and len(chosen) > max_panes:
         ids = ", ".join(m["member_id"] for m in members)
         raise ComposeError(
-            f"メンバーが {len(chosen)} 人で、上限 {TEAM_MAX_PANES} を超える。"
-            f" --member で使う人を選ぶか、人数を減らす。候補: {ids}"
+            f"メンバーが {len(chosen)} 人で、上限 {max_panes} を超える。"
+            f" --member で使う人を選ぶか、人数を減らすか、--max-panes で上限を変える。"
+            f" 候補: {ids}"
         )
     if len(chosen) < TEAM_MIN_PANES:
         raise ComposeError(
-            f"herdr の team はリーダー1人を含む {TEAM_MIN_PANES}〜{TEAM_MAX_PANES} ペインが必要"
+            f"team はリーダー1人を含む {TEAM_MIN_PANES} ペイン以上が必要"
             f"（今は {len(chosen)} 人）"
         )
     return chosen
@@ -375,6 +391,7 @@ def compose_team(
     tokens: dict[str, str] | None = None,
     goal: str | None = None,
     modes: dict[str, str] | None = None,
+    max_panes: int | None = None,
 ) -> dict[str, Any]:
     team = require_mapping(load_yaml(team_path), str(team_path))
     team_id = require_str(team.get("id"), "team.id")
@@ -389,7 +406,7 @@ def compose_team(
     if not isinstance(members_raw, list) or not members_raw:
         raise ComposeError("members は1件以上の配列である必要がある")
     members_in = [require_mapping(m, "members[]") for m in members_raw]
-    chosen = select_members(members_in, selected_ids)
+    chosen = select_members(members_in, selected_ids, parse_max_panes(max_panes))
 
     leaders = [m for m in chosen if m.get("role") == LEADER_ROLE_ID]
     if len(leaders) != 1:
@@ -555,7 +572,15 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         dest="members",
-        help="使う member_id。4人を超える team では必須。複数回指定する",
+        help="使う member_id。上限（既定は進行役込み8）を超える team では必須。複数回指定する",
+    )
+    parser.add_argument(
+        "--max-panes",
+        type=int,
+        default=None,
+        help=(
+            "進行役を含むペインの上限。省略時は上限なし"
+        ),
     )
     parser.add_argument(
         "--pane",
@@ -591,6 +616,7 @@ def main(argv: list[str] | None = None) -> int:
             selected_ids=args.members or None,
             goal=args.goal,
             modes=parse_mode_args(args.mode) or None,
+            max_panes=args.max_panes,
         )
     except ComposeError as exc:
         print(f"error: {exc}", file=sys.stderr)
