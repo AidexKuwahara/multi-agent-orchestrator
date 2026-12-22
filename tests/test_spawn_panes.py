@@ -15,20 +15,19 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 import spawn_panes as sp  # noqa: E402
+from herdr_shapes import assert_real_shape  # noqa: E402
 
-# 実物の `herdr pane list` の項目（点検 2026-12-22 で確かめたもの）。name・agent_name は無い。
-REAL_PANE_LIST_KEYS = {"agent", "agent_session", "agent_status", "cwd", "focused", "foreground_cwd",
-                       "label", "pane_id", "revision", "scroll", "tab_id", "terminal_id",
-                       "terminal_title", "terminal_title_stripped", "workspace_id"}
 SHELL_PID = 100
 
 
 class FakeHerdr:
     """split の ratio から矩形を計算する偽の herdr。呼ばれたコマンドを記録する。
 
-    pane list は実物にある項目だけを返す。内部だけで使う値は "_" で始める（_rect・_fg）。
+    応答は実物の記録と形を照らしてから返す（herdr_shapes.py。L-017）。
+    内部だけで使う値は "_" で始める（_rect・_fg）。
     """
 
     def __init__(self, leader: str = "w9:p1", width: int = 240, height: int = 64) -> None:
@@ -40,6 +39,8 @@ class FakeHerdr:
         self.fail_split_after: int | None = None
         self.start_failures = 0       # agent start を最初の何回失敗させるか
         self.exit_works = True
+        self.split_has_terminal_id = True
+        self.has_session = True       # 実物では agent_session が無いペインもある（cursor の一部）
         self.sleeps: list[float] = []
 
     def sleep(self, seconds: float) -> None:
@@ -51,6 +52,12 @@ class FakeHerdr:
                            "_rect": {"x": 0, "y": 0, "width": 10, "height": 10}, **kw}
 
     def call(self, args: list[str]):
+        rc, data, err = self._call(args)
+        if rc == 0:
+            assert_real_shape(args, data)
+        return rc, data, err
+
+    def _call(self, args: list[str]):
         self.calls.append(list(args))
         if args[:2] == ["pane", "list"]:
             panes = [{k: v for k, v in p.items() if not k.startswith("_")} for p in self.panes.values()]
@@ -88,41 +95,46 @@ class FakeHerdr:
                 new = {"x": r["x"], "y": r["y"] + keep, "width": r["width"], "height": r["height"] - keep}
                 r["height"] = keep
             self.add_pane(pid, _rect=new, label=f"pane-{pid}", tab_id=self.panes[target]["tab_id"])
-            return 0, {"result": {"pane": {"pane_id": pid, "label": f"pane-{pid}"}}}, ""
+            pane = {"pane_id": pid}
+            if self.split_has_terminal_id:
+                pane["terminal_id"] = f"term-{pid}"
+            return 0, {"result": {"pane": pane}}, ""
         if args[:2] == ["agent", "start"]:
             if self.start_failures > 0:
                 self.start_failures -= 1
                 return 1, None, "error: pane is not at an interactive shell prompt"
             kind, pane = args[args.index("--kind") + 1], args[args.index("--pane") + 1]
-            self.panes[pane].update(agent=kind, agent_status="idle", agent_session=f"sess-{pane}")
+            self.panes[pane].update(agent=kind, agent_status="idle")
+            if self.has_session:
+                self.panes[pane]["agent_session"] = {"agent": kind, "kind": "id", "source": f"herdr:{kind}",
+                                                     "value": f"sess-{pane}"}
             return 0, {"result": {}}, ""
         if args[:2] in (["pane", "run"], ["pane", "send-keys"]):
-            if self.exit_works:
+            if self.exit_works and self._exits(args):
                 for k in ("agent", "agent_status", "agent_session"):
                     self.panes[args[2]].pop(k, None)
-            return 0, {"result": {}}, ""
+            return 0, None, ""
         if args[:2] == ["pane", "close"]:
             self.panes.pop(args[2])
-            return 0, {"result": {}}, ""
+            return 0, {"result": {"type": "ok"}}, ""
         return 1, None, "unexpected"
+
+    def _exits(self, args: list[str]) -> bool:
+        """実物の Cursor は、間をあけて1つずつ送った2つ目の ctrl+c で終わる（2026-12-22 に実機で確認）。"""
+        pane = self.panes[args[2]]
+        if pane.get("agent") != "cursor":
+            return args[:2] == ["pane", "run"] and args[3] == "/exit"
+        if args[3:] != ["ctrl+c"]:
+            return False
+        armed_at = pane.get("_ctrl_c_at")
+        pane["_ctrl_c_at"] = len(self.sleeps)
+        return armed_at is not None and len(self.sleeps) > armed_at
 
     def _splits(self) -> int:
         return sum(1 for c in self.calls if c[:2] == ["pane", "split"])
 
     def names(self, verb: list[str]) -> list[list[str]]:
         return [c for c in self.calls if c[:len(verb)] == verb]
-
-
-class FakeHerdrTest(unittest.TestCase):
-    def test_pane_list_has_only_real_keys(self) -> None:
-        h = FakeHerdr()
-        h.call(["pane", "split", "w9:p1", "--direction", "right", "--ratio", "0.5"])
-        h.call(["agent", "start", "x", "--kind", "claude", "--pane", "w9:p10"])
-        _, data, _ = h.call(["pane", "list"])
-        for p in data["result"]["panes"]:
-            self.assertLessEqual(set(p), REAL_PANE_LIST_KEYS)
-            self.assertNotIn("name", p)
-            self.assertNotIn("agent_name", p)
 
 
 class GridShapeTest(unittest.TestCase):
@@ -232,6 +244,18 @@ class UpTest(Base):
         self.assertTrue(all(p["label"] and p["name"] and p["started"] for p in g["panes"]))
         self.assertEqual([p["terminal_id"] for p in g["panes"]], ["term-w9:p10", "term-w9:p11"])
         self.assertEqual([p["agent_session"] for p in g["panes"]], ["sess-w9:p10", "sess-w9:p11"])
+
+    def test_pane_without_session_is_recorded_as_none(self) -> None:
+        h = FakeHerdr()
+        h.has_session = False
+        self.assertEqual(self.up(h, ["cursor"]), sp.EXIT_OK, "\n".join(self.out))
+        self.assertIsNone(self.state()["panes"][0]["agent_session"])
+
+    def test_terminal_id_is_filled_from_pane_list(self) -> None:
+        h = FakeHerdr()
+        h.split_has_terminal_id = False
+        self.assertEqual(self.up(h, ["claude"]), sp.EXIT_OK, "\n".join(self.out))
+        self.assertEqual(self.state()["panes"][0]["terminal_id"], "term-w9:p10")
 
     def test_split_failure_keeps_what_was_made(self) -> None:
         h = FakeHerdr()
@@ -413,7 +437,8 @@ class DownTest(Base):
         self.assertFalse(sp.state_path(self.dir, "w9:p1").exists())
         # エージェントを終了してから閉じる（claude は /exit、cursor は Ctrl+C を2回）
         self.assertIn(["pane", "run", "w9:p10", "/exit"], self.h.calls)
-        self.assertIn(["pane", "send-keys", "w9:p11", "ctrl+c", "ctrl+c"], self.h.calls)
+        self.assertEqual(self.h.names(["pane", "send-keys"]), [["pane", "send-keys", "w9:p11", "ctrl+c"]] * 2)
+        self.assertIn(sp.KEY_GAP, self.h.sleeps)
         first_close = next(i for i, c in enumerate(self.h.calls) if c[:2] == ["pane", "close"])
         first_exit = next(i for i, c in enumerate(self.h.calls) if c[:2] == ["pane", "run"])
         first_info = next(i for i, c in enumerate(self.h.calls) if c[:2] == ["pane", "process-info"])
@@ -549,13 +574,13 @@ class DownTest(Base):
         self.assertNotIn("herdr pane close w9:p1\n", "\n".join(self.out) + "\n")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SessionValueTest(unittest.TestCase):
     def test_object_and_string(self) -> None:
         self.assertEqual(sp.session_value({"agent": "claude", "kind": "id", "value": "abc"}), "abc")
         self.assertEqual(sp.session_value("abc"), "abc")
         self.assertIsNone(sp.session_value({"agent": "claude"}))
         self.assertIsNone(sp.session_value(None))
+
+
+if __name__ == "__main__":
+    unittest.main()

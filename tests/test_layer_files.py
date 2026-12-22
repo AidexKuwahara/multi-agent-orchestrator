@@ -7,6 +7,7 @@ jsonschema（MIT ライセンス）が入っていない環境では、スキー
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -59,6 +60,41 @@ class FrontMatterSchemaTest(unittest.TestCase):
         meta, _ = ct.split_front_matter(ROOT / "roles" / "factcheck.md")
         self.assertTrue(list(validator.iter_errors({**meta, "tone": "x"})))
         self.assertTrue(list(validator.iter_errors({**meta, "kind": "agent"})))
+
+
+class VersionTextTest(unittest.TestCase):
+    """版の書き方の食い違いを止める（v22）。"""
+
+    def test_body_version_matches_front_matter(self) -> None:
+        checked = 0
+        for d in ("roles", *DOCUMENT_DIRS):
+            for path in sorted((ROOT / d).rglob("*.md")):
+                meta, body = ct.split_front_matter(path)
+                found = re.search(r"^- Version: (\d+\.\d+\.\d+)", body, re.M)
+                if found is None and d == "scenarios":  # 案件のメモは本文に版を書かない
+                    continue
+                checked += 1
+                with self.subTest(document=str(path.relative_to(ROOT))):
+                    self.assertIsNotNone(found, "本文に「- Version:」が無い")
+                    self.assertEqual(found.group(1), meta["version"])
+        self.assertGreater(checked, 0)
+
+    def test_no_repeated_version_prefix(self) -> None:
+        # 版を上げるときの置き換えで「0.2.0 で0.2.0 で」が残っていた
+        for d in ("roles", *DOCUMENT_DIRS):
+            for path in sorted((ROOT / d).rglob("*.md")):
+                with self.subTest(document=str(path.relative_to(ROOT))):
+                    text = path.read_text(encoding="utf-8")
+                    self.assertIsNone(re.search(r"(\d+\.\d+\.\d+ で)\s*\1", text))
+
+
+class EvolutionDocTest(unittest.TestCase):
+    def test_timeline_and_table_agree(self) -> None:
+        text = (ROOT / "docs" / "EVOLUTION.md").read_text(encoding="utf-8")
+        timeline = re.findall(r"^[ \d-]*: v(\d+) .*#(\d+)\s*$", text, re.M)
+        table = re.findall(r"^\| v(\d+) \|.*\| #(\d+) \|\s*$", text, re.M)
+        self.assertEqual(timeline, table)
+        self.assertEqual([int(v) for v, _ in table], list(range(len(table))))
 
 
 class FactcheckComposeTest(unittest.TestCase):

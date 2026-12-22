@@ -82,6 +82,7 @@ TAGS: dict[str, str] = {
     "evidence-lost": "根拠が一時領域にしか無く、確かめ直せない",
     "assignment-sway": "担当の割り当てで結論が変わった疑い",
     "subordinate-fact-miss": "部下が原文の記載を見落とした・誤って断定した",
+    "fake-mismatch": "テストの偽物が実物と違い、通ったのに実機で動かなかった",
     "tool-side-effect": "道具が利用者の画面・入力など意図しないものを動かした",
     "requester-overturned": "依頼元の推薦を覆した（根拠つき）",
 }

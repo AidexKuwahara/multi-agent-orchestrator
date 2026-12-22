@@ -59,6 +59,8 @@ AGENT_ARGS: dict[str, list[str]] = {
     "cursor": ["--yolo"],
 }
 # エージェントを終了させる操作（11.3）。("run", 文字列) は文字と Enter、("keys", [...]) はキー入力。
+# キーは1つずつ、KEY_GAP 秒あけて送る。1回の send-keys で ctrl+c を2つ送ると Cursor は終了しない
+# （2026-12-22 に実機で確認。画面に「Press Ctrl+C again to exit」が出てから2つ目を送る必要がある）。
 AGENT_EXIT: dict[str, tuple[str, object]] = {
     "claude": ("run", "/exit"),
     "codex": ("run", "/exit"),
@@ -67,6 +69,7 @@ AGENT_EXIT: dict[str, tuple[str, object]] = {
 
 MAX_SUBORDINATES = 7          # 11.2 の上限（天井。人数は依頼に必要な最小にする）
 START_TIMEOUT_MS = 90000
+KEY_GAP = 1.0                 # 終了のキーを続けて送るときにあける秒数
 START_RETRY_WAIT = 5.0        # agent start が失敗したとき、1回だけ再試行する前に待つ秒数
 CLOSABLE = {"idle", "done"}   # down で閉じてよい agent_status
 LAYOUT_TOLERANCE = 2          # 幅・高さの差を「そろった」とみなす上限（セル。枠と端数の分）
@@ -187,7 +190,7 @@ def exit_cmds(pane: str, kind: str) -> list[list[str]]:
     how, what = AGENT_EXIT.get(kind, ("keys", ["ctrl+c", "ctrl+c"]))
     if how == "run":
         return [["pane", "run", pane, str(what)]]
-    return [["pane", "send-keys", pane, *list(what)]]
+    return [["pane", "send-keys", pane, key] for key in what]
 
 
 def dry_run_lines(plan: Plan, leader: str, cwd: str) -> list[str]:
@@ -558,7 +561,9 @@ def cmd_down(h: Herdr, state_dir: Path, leader: str, dry_run: bool, out=print) -
             ok = False
             continue
         if p.get("agent"):
-            for c in exit_cmds(pid, rec["kind"]):
+            for i, c in enumerate(exit_cmds(pid, rec["kind"])):
+                if i:
+                    h.sleep(KEY_GAP)
                 h.call(c)
             if not _wait_agent_gone(h, pid):
                 out(f"{pid}: エージェントが終了しない。閉じない（画面を見て判断する）")

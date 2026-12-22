@@ -12,8 +12,10 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 import pane_ask as pa  # noqa: E402
+from herdr_shapes import assert_real_shape  # noqa: E402
 
 
 class CheckAnswerTest(unittest.TestCase):
@@ -58,7 +60,9 @@ def _proc(returncode: int = 0, stdout: str = "", stderr: str = "") -> mock.Mock:
 
 
 def _panes(*panes: dict) -> str:
-    return json.dumps({"result": {"panes": list(panes)}})
+    data = {"result": {"panes": list(panes)}}
+    assert_real_shape(["pane", "list"], data)  # 偽の応答を実物の形にそろえる（L-017）
+    return json.dumps(data)
 
 
 class AgentStatusTest(unittest.TestCase):
