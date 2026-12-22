@@ -5,14 +5,14 @@
 # params が未指定の項目は、不明として扱い（仮）で答える（Role に既定値は置かない）。
 # scenario_files は scenarios/<scenario.id>/ からの相対パス。省略したメンバーには context.md だけを渡す。
 id: ai-adoption-support
-version: 0.6.1
+version: 0.6.2
 title: AI秘書の導入支援と事務員向け研修の事前検討
 scenario:
   id: ai-adoption-support
   version: 0.1.1
 runtime:
   id: herdr
-  version: 0.26.1
+  version: 0.26.2
 policies:
   - id: common
     version: 0.3.1
@@ -25,7 +25,7 @@ members:
       - id: orchestration
         version: 0.17.0
       - id: lessons
-        version: 0.13.0
+        version: 0.13.1
       - id: roleplay-review
         version: 0.1.1
     # 進行役は案件の前提と、全員の知見を持つ

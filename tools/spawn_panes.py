@@ -69,6 +69,7 @@ AGENT_EXIT: dict[str, tuple[str, object]] = {
 
 MAX_SUBORDINATES = 7          # 11.2 の上限（天井。人数は依頼に必要な最小にする）
 START_TIMEOUT_MS = 90000
+EXIT_KEY_ROUNDS = 3           # 終了のキーを送り直す上限（隣のペインを閉じて幅が変わった直後は、1つ目が無視される）
 KEY_GAP = 1.0                 # 終了のキーを続けて送るときにあける秒数
 START_RETRY_WAIT = 5.0        # agent start が失敗したとき、1回だけ再試行する前に待つ秒数
 CLOSABLE = {"idle", "done"}   # down で閉じてよい agent_status
@@ -503,6 +504,25 @@ def _wait_agent_gone(h: Herdr, pane: str, tries: int = 15, interval: float = 2.0
     return False
 
 
+def _exit_agent(h: Herdr, pane: str, kind: str) -> bool:
+    """エージェントを終了させ、終わったかを返す。
+
+    キーで終了させる種類は、終わらなければ初めから送り直す。余った ctrl+c はシェルに届くだけで害が無い。
+    文字で終了させる種類（/exit）は送り直さない（終わった後のシェルに文字を打ち込まないため）。
+    """
+    cmds = exit_cmds(pane, kind)
+    rounds = EXIT_KEY_ROUNDS if cmds[0][:2] == ["pane", "send-keys"] else 1
+    for n in range(rounds):
+        for i, c in enumerate(cmds):
+            if i:
+                h.sleep(KEY_GAP)
+            h.call(c)
+        last = n == rounds - 1
+        if _wait_agent_gone(h, pane) if last else _wait_agent_gone(h, pane, tries=3, interval=1.0):
+            return True
+    return False
+
+
 def _why_not_close(state: dict, rec: dict, p: dict) -> str | None:
     """閉じてはいけない理由（無ければ None）。エージェントの状態とプロセスは別に見る。"""
     pid = rec["pane_id"]
@@ -561,11 +581,7 @@ def cmd_down(h: Herdr, state_dir: Path, leader: str, dry_run: bool, out=print) -
             ok = False
             continue
         if p.get("agent"):
-            for i, c in enumerate(exit_cmds(pid, rec["kind"])):
-                if i:
-                    h.sleep(KEY_GAP)
-                h.call(c)
-            if not _wait_agent_gone(h, pid):
+            if not _exit_agent(h, pid, rec["kind"]):
                 out(f"{pid}: エージェントが終了しない。閉じない（画面を見て判断する）")
                 ok = False
                 continue
