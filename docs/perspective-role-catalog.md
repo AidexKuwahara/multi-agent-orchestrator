@@ -14,7 +14,7 @@
 ## 2. 選定・使い方
 
 1. 進行役が課題、影響を受ける利用者、求める視点を整理し、専門職Roleとの違いを判断する。
-2. 一覧から目的に適合する視点Roleを必要最小限だけ選ぶ。複数のRoleに初期意見を独立して聞く。異なる意見の存在を目的化して事実を曲げない。
+2. 一覧から目的に適合する視点Roleを選ぶ。意見や判断を求める依頼では、専門職に加えて1〜2名を招く（正本は [orchestration.md](../playbooks/orchestration.md) Step 2）。複数のRoleに初期意見を独立して聞く。異なる意見の存在を目的化して事実を曲げない。
 3. `teams/<案件>.yaml` に従来と同じ `role: <id>` と `role_version:` を指定する。`compose_team.py` は `roles/`・`roles2/` でIDを探す。存在しない、両方に同じIDがある、`roles2/` の定義がpersona型でない場合はエラー。
 4. 必要なら `params.stance`（積極的・慎重・懐疑的等）、`params.priorities`、`params.speech_style`、`params.scenario_focus` を変えて同じ人物型から複数の異なる仮の意見を得る。Roleの制約は上書きできない。指定がない条件や個別の事実は不明。
 5. 協議（turn-forum）では、議題の許可資料に各Roleのファイルを指定して読ませる。発言は模擬見解として統合し、原資料・検証・実際の利用者調査の必要性を分離する。
