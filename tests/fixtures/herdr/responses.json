@@ -1,0 +1,168 @@
+{
+  "herdr_version": "0.9.27",
+  "recorded": "2026-12-22",
+  "note": "実物の応答の形の見本。値は架空。配列は全要素の項目を合わせた1件にした（agent・agent_session などは無いペインもある）。null は、成功しても何も出力しないコマンド",
+  "responses": {
+    "agent start": {
+      "id": "example",
+      "result": {
+        "agent": {
+          "agent": "cursor",
+          "agent_session": {
+            "agent": "cursor",
+            "kind": "id",
+            "source": "herdr:cursor",
+            "value": "00000000-0000-0000-0000-000000000000"
+          },
+          "agent_status": "idle",
+          "cwd": "/work",
+          "focused": false,
+          "foreground_cwd": "/work",
+          "interactive_ready": false,
+          "name": "example",
+          "pane_id": "w9:p1",
+          "revision": 1,
+          "state_change_seq": 1,
+          "tab_id": "w9:t1",
+          "terminal_id": "term_example",
+          "terminal_title": "example",
+          "terminal_title_stripped": "example",
+          "workspace_id": "w9"
+        },
+        "argv": [
+          "example"
+        ],
+        "type": "agent_started"
+      }
+    },
+    "pane close": {
+      "id": "example",
+      "result": {
+        "type": "ok"
+      }
+    },
+    "pane layout": {
+      "id": "example",
+      "result": {
+        "layout": {
+          "area": {
+            "height": 1,
+            "width": 1,
+            "x": 1,
+            "y": 1
+          },
+          "focused_pane_id": "w9:p1",
+          "panes": [
+            {
+              "focused": false,
+              "pane_id": "w9:p1",
+              "rect": {
+                "height": 1,
+                "width": 1,
+                "x": 1,
+                "y": 1
+              }
+            }
+          ],
+          "splits": [
+            {
+              "direction": "right",
+              "id": "example",
+              "ratio": 0.5,
+              "rect": {
+                "height": 1,
+                "width": 1,
+                "x": 1,
+                "y": 1
+              }
+            }
+          ],
+          "tab_id": "w9:t1",
+          "workspace_id": "w9",
+          "zoomed": false
+        },
+        "type": "pane_layout"
+      }
+    },
+    "pane list": {
+      "id": "example",
+      "result": {
+        "panes": [
+          {
+            "agent": "claude",
+            "agent_session": {
+              "agent": "claude",
+              "kind": "id",
+              "source": "herdr:claude",
+              "value": "00000000-0000-0000-0000-000000000000"
+            },
+            "agent_status": "working",
+            "cwd": "/work",
+            "focused": false,
+            "foreground_cwd": "/work",
+            "label": "pane-1",
+            "pane_id": "w9:p1",
+            "revision": 1,
+            "scroll": {
+              "max_offset_from_bottom": 1,
+              "offset_from_bottom": 1,
+              "viewport_rows": 1
+            },
+            "tab_id": "w9:t1",
+            "terminal_id": "term_example",
+            "terminal_title": "example",
+            "terminal_title_stripped": "example",
+            "workspace_id": "w9"
+          }
+        ],
+        "type": "pane_list"
+      }
+    },
+    "pane process-info": {
+      "id": "example",
+      "result": {
+        "process_info": {
+          "foreground_process_group_id": 1,
+          "foreground_processes": [
+            {
+              "argv": [
+                "example"
+              ],
+              "cmdline": "example",
+              "cwd": "/work",
+              "name": "example",
+              "pid": 1
+            }
+          ],
+          "pane_id": "w9:p1",
+          "shell_pid": 1
+        },
+        "type": "pane_process_info"
+      }
+    },
+    "pane run": null,
+    "pane send-keys": null,
+    "pane split": {
+      "id": "example",
+      "result": {
+        "pane": {
+          "agent_status": "unknown",
+          "cwd": "/work",
+          "focused": false,
+          "foreground_cwd": "/work",
+          "pane_id": "w9:p1",
+          "revision": 1,
+          "scroll": {
+            "max_offset_from_bottom": 1,
+            "offset_from_bottom": 1,
+            "viewport_rows": 1
+          },
+          "tab_id": "w9:t1",
+          "terminal_id": "term_example",
+          "workspace_id": "w9"
+        },
+        "type": "pane_info"
+      }
+    }
+  }
+}
