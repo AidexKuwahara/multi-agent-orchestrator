@@ -116,6 +116,8 @@ class FakeHerdr:
             return 0, None, ""
         if args[:2] == ["pane", "close"]:
             self.panes.pop(args[2])
+            for p in self.panes.values():
+                p["_resized_at"] = len(self.sleeps)
             return 0, {"result": {"type": "ok"}}, ""
         return 1, None, "unexpected"
 
@@ -126,6 +128,8 @@ class FakeHerdr:
             return args[:2] == ["pane", "run"] and args[3] == "/exit"
         if args[3:] != ["ctrl+c"]:
             return False
+        if pane.pop("_resized_at", None) == len(self.sleeps):
+            return False              # 幅が変わった直後の1つ目は無視される（実機で再現）
         armed_at = pane.get("_ctrl_c_at")
         pane["_ctrl_c_at"] = len(self.sleeps)
         return armed_at is not None and len(self.sleeps) > armed_at
@@ -437,7 +441,7 @@ class DownTest(Base):
         self.assertFalse(sp.state_path(self.dir, "w9:p1").exists())
         # エージェントを終了してから閉じる（claude は /exit、cursor は Ctrl+C を2回）
         self.assertIn(["pane", "run", "w9:p10", "/exit"], self.h.calls)
-        self.assertEqual(self.h.names(["pane", "send-keys"]), [["pane", "send-keys", "w9:p11", "ctrl+c"]] * 2)
+        self.assertEqual(self.h.names(["pane", "send-keys"]), [["pane", "send-keys", "w9:p11", "ctrl+c"]] * 4)  # 1回目は幅の変化で無視
         self.assertIn(sp.KEY_GAP, self.h.sleeps)
         first_close = next(i for i, c in enumerate(self.h.calls) if c[:2] == ["pane", "close"])
         first_exit = next(i for i, c in enumerate(self.h.calls) if c[:2] == ["pane", "run"])
