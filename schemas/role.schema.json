@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "role.schema.json",
-  "$comment": "schema version 0.1.1",
+  "$comment": "schema version 0.1.2（説明のみ。スキーマ構造は変更なし）",
   "title": "Role 定義の front matter",
-  "description": "roles/<id>.md の先頭 YAML。必須は id・version・kind・mission のみ。本文（Markdown）は人とLLMが読む。",
+  "description": "roles/<id>.md または roles2/<id>.md の先頭 YAML。ID は両ディレクトリで一意。roles2 は persona 型。必須は id・version・kind・mission のみ。本文（Markdown）は人とLLMが読む。",
   "type": "object",
   "required": [
     "id",

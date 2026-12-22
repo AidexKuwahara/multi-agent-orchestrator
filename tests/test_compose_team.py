@@ -70,6 +70,76 @@ def _mini_repo(base: Path) -> Path:
 
 
 class ComposeTeamTest(unittest.TestCase):
+    def test_roles2_persona_can_be_composed_with_existing_roles(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            _write(
+                root / "roles2" / "ordinary_person.md",
+                '---\nid: ordinary_person\nversion: 0.1.0\nkind: persona\n'
+                'title: 一般人\nmission: 疑問を述べる\n'
+                'params:\n  stance:\n    description: 態度\n'
+                '---\n\nPERSPECTIVE_MARK\n',
+            )
+            team_path = root / "teams" / "demo.yaml"
+            team = team_path.read_text(encoding="utf-8")
+            team_path.write_text(
+                team + "  - member_id: resident\n    role: ordinary_person\n"
+                "    role_version: 0.1.0\n    params:\n      stance: 慎重\n",
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "out"
+            result = ct.compose_team(
+                team_path=team_path,
+                out_dir=out,
+                root=root,
+                panes={"orchestrator": "pane-1", "clerk": "pane-2", "resident": "pane-3"},
+            )
+            self.assertEqual(len(result["briefs"]), 3)
+            brief = (out / "briefs" / "resident.md").read_text(encoding="utf-8")
+            self.assertIn("PERSPECTIVE_MARK", brief)
+            self.assertIn("慎重", brief)
+            self.assertNotIn("ROLE_CLERK_MARK", brief)
+            self.assertLess(brief.index("POLICY_MARK"), brief.index("PERSPECTIVE_MARK"))
+            self.assertLess(brief.index("PERSPECTIVE_MARK"), brief.index("CONTEXT_MARK"))
+
+    def test_role_resolution_rejects_missing_duplicate_and_invalid_id(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            self.assertEqual(
+                ct.resolve_role_path(root, "orchestrator"),
+                root / "roles" / "orchestrator.md",
+            )
+            _write(root / "roles2" / "client_clerk.md", "duplicate")
+            with self.assertRaisesRegex(ct.ComposeError, "重複"):
+                ct.resolve_role_path(root, "client_clerk")
+            with self.assertRaisesRegex(ct.ComposeError, "見つからない"):
+                ct.resolve_role_path(root, "not_found")
+            with self.assertRaisesRegex(ct.ComposeError, "形式"):
+                ct.resolve_role_path(root, "../orchestrator")
+
+    def test_roles2_requires_persona(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            _write(
+                root / "roles2" / "wrong_kind.md",
+                '---\nid: wrong_kind\nversion: 0.1.0\nkind: function\n'
+                'mission: テスト\n---\n',
+            )
+            team_path = root / "teams" / "demo.yaml"
+            team = team_path.read_text(encoding="utf-8")
+            team_path.write_text(
+                team + "  - member_id: wrong\n    role: wrong_kind\n"
+                "    role_version: 0.1.0\n    params: {}\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ct.ComposeError, "persona"):
+                ct.compose_team(
+                    team_path=team_path,
+                    out_dir=Path(tmp) / "out",
+                    root=root,
+                    panes={"orchestrator": "pane-1", "clerk": "pane-2", "wrong": "pane-3"},
+                )
+
     def test_concatenation_order(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = _mini_repo(Path(tmp) / "repo")

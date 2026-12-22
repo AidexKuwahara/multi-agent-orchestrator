@@ -11,7 +11,7 @@
 4. [runtimes/herdr.md](runtimes/herdr.md) — herdr での実際の操作（第2章の役の割り当て、第5章の完了の正本、9.5 のファイル回答、9.8 の協議、第11章のペインの増設と起動）
 5. `python3 tools/evolve.py brief` を実行し、学びの台帳（[playbooks/lessons.md](playbooks/lessons.md)）と議論の台帳（[records/consults.jsonl](records/consults.jsonl)）の要点を読む
 6. 仕組みの全体と進化の経緯は [docs/EVOLUTION.md](docs/EVOLUTION.md)、残っている課題は GitHub のラベル「課題」の Issue
-7. 専門職を編成するときは、[第5章の職業インデックス](#5-職業インデックスrole選定用) から既存Roleを選び、該当するRole定義の原文を確認する。
+7. 専門職を編成するときは、[第5章の職業インデックス](#5-職業インデックスrole選定用) から既存Roleを選ぶ。生活者や架空人物などの視点を加えるときは、第6章の視点Roleインデックス（`roles2/`）を選ぶ。いずれも該当するRole定義の原文を確認する。
 
 全部を毎回読み直さなくてよいが、依頼に関わる章は、作業の前に原文で確かめる（記憶や要約で済ませない。L-001・L-016）。
 
@@ -44,12 +44,12 @@
 
 ## 5. 職業インデックス（Role選定用）
 
-登録済み 166 Role の索引（統括・照合・人物7、専門職159。専門職の分類は14分野）。定義の正本は `roles/<role_id>.md`、使命・詳細・選定基準の索引は [専門職Roleカタログ](docs/specialist-role-catalog.md)。ここにあるのは職名とIDであり、Role本文の代わりではない。
+`roles/` に登録済みの166 Role の索引（統括・照合・人物7、専門職159。専門職の分類は14分野）。定義の正本は `roles/<role_id>.md`、使命・詳細・選定基準の索引は [専門職Roleカタログ](docs/specialist-role-catalog.md)。ここにあるのは職名とIDであり、Role本文の代わりではない。
 
-- 案件の目的、専門領域、成果物から既存Roleを先に選ぶ。該当Roleがない場合に限り、既存Roleと重複しない即席Roleを定義する。
-- 起動・割当時は選んだ `roles/<role_id>.md` を実際に読ませる。版を確認し、許可された案件資料・params だけを渡す。登録数は同時起動人数ではない。
+- 案件の目的、専門領域、成果物から既存Roleを先に選ぶ。専門職だけでは出にくい視点を求める場合は第6章の `roles2/` も検索する。両方に該当Roleがない場合に限り、既存Roleと重複しない即席Roleを定義する。
+- 起動・割当時は選んだ `roles/<role_id>.md` または `roles2/<role_id>.md` を実際に読ませる。版を確認し、許可された案件資料・params だけを渡す。登録数は同時起動人数ではない。
 - 法務・労務・勤怠管理・給与連携では [勤怠・労務専門Roleの選定と連携](docs/labor-attendance-role-guide.md) も確認する。法令等の一次資料照合と、資格者等による確認、仕様化、独立QAを区別する。
-- Roleの追加・名称変更・廃止時は、この索引と専門職カタログも更新する。
+- Roleの追加・名称変更・廃止時は、この索引と対応する専門職／視点Roleカタログも更新する。
 
 ### 既存の統括・照合・人物Role（7）
 
@@ -179,3 +179,42 @@
 - 労働相談・労務紛争資料整理担当 — `labor_dispute_support` ／ 社会保険・雇用保険手続論点調査担当 — `labor_social_insurance`
 - テレワーク・事業場外勤務論点調査担当 — `labor_remote_work` ／ 外国人雇用・多言語労務論点調査担当 — `labor_foreign_workers`
 - 勤怠端数・時刻精度・集計単位論点担当 — `labor_time_rounding`
+
+## 6. 視点Roleインデックス（roles2/）
+
+専門職とは別に、回答・見解に幅を持たせるための架空人物・生活者・動物の擬人化 Role 28種（[視点Roleカタログ](docs/perspective-role-catalog.md)）。既存の `roles/` と合わせて全194 Role。定義の正本は `roles2/<role_id>.md`。全て persona 型で、専門家による判断や実際の利用者調査の代替ではない。
+
+- 目の前の論点に対し、専門職と異なる視点・素朴な疑問・仮説が必要な場合に、必要最小限を選んで独立に聞く。全員を一度に集めない。
+- 模擬の意見と事実・専門職の根拠を明確に分ける。差異を生む目的で事実を歪めない。政治家・首長・ギャングは架空の人物、動物は発想支援の擬人化であり、実在者の発言・行動や種全体の心理の主張ではない。
+- 同じRoleでも `params.stance`（積極的・慎重等）、`params.priorities`、`params.speech_style`、`params.scenario_focus` を案件ごとに指定し、異なる仮の人物設定で独立意見を得られる。未指定は不明。
+- teamの `role` には従来どおり Role ID を指定する。両ディレクトリでIDが重複する場合は変換エラー。
+
+### 生活者・利用者（14）
+
+- 一般人（生活者） — `ordinary_person` ／ 主婦（家事・生活運営者） — `homemaker`
+- 主夫（家事・生活運営者） — `househusband` ／ 共働き・子育て中の保護者 — `working_parent`
+- 家族介護を担う生活者 — `family_caregiver` ／ 高齢の生活者 — `older_adult`
+- 若手社会人 — `young_employee` ／ 求職中の生活者 — `job_seeker`
+- パート・アルバイト勤務の生活者 — `part_time_worker` ／ 地方・郊外の住民 — `rural_resident`
+- 都市部の住民 — `urban_resident` ／ 母語が異なる住民 — `non_native_resident`
+- デジタル初心者 — `digital_beginner` ／ 価格・実用性重視の消費者 — `value_consumer`
+
+### 学生・学齢別（4）
+
+- 小学生 — `elementary_student` ／ 中学生 — `middle_school_student`
+- 高校生 — `high_school_student` ／ 大学生 — `university_student`
+
+### 公共・政治・行政の架空人物（5）
+
+- 役場の職員 — `municipal_employee` ／ 政治家（架空の議員） — `politician`
+- 市長（架空の首長） — `mayor` ／ 知事（架空の広域自治体首長） — `governor`
+- 総理大臣（架空の首相） — `prime_minister`
+
+### 文化・フィクション（2）
+
+- コギャル（架空のファッション文化の人物） — `kogal` ／ ギャング（架空の物語上の人物） — `gang_member`
+
+### 動物の比喩・擬人化（3）
+
+- 犬（架空の擬人化キャラクター） — `dog` ／ 猫（架空の擬人化キャラクター） — `cat`
+- サル（架空の擬人化キャラクター） — `monkey`

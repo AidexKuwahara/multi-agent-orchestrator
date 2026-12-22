@@ -25,7 +25,7 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 |---|---|---|
 | 共通方針 | [policies/common.md](policies/common.md) | 組み立て順と優先順位、全Agent共通の行動原則と返信ルール |
 | 実行環境 | [runtimes/herdr.md](runtimes/herdr.md) | herdr上のペイン間通信、Role割当、並列指示、返信の回収、CLIの実運用手順 |
-| Role | [roles/](roles/) | 職務・人物の定義。Markdown＋先頭YAML（front matter） |
+| Role | [roles/](roles/)、[roles2/](roles2/) | 職務・人物の定義と、回答・見解を多様化する視点Role。両方とも Markdown＋先頭YAML（front matter） |
 | 案件 | [scenarios/](scenarios/) | 案件の世界の事実（`context.md`）と、メンバーごとの知見（`notes/<member_id>.md`） |
 | 編成 | [teams/](teams/) | 案件で使う各層の版の固定、メンバーとRole・paramsの割り当て |
 
@@ -52,12 +52,18 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 | client_clerk | persona | [client_clerk.md](roles/client_clerk.md) | 顧客企業の事務員（パート）。導入で仕事が変わる側の受け止め方。params を変えて複数人を置ける |
 | client_family_clerk | persona | [client_family_clerk.md](roles/client_family_clerk.md) | 顧客企業の社長の配偶者（事務職）。経営者の家族と事務担当の二重の立場からの声 |
 
-上記は既存の7 Role。選べる**専門職159種（14分野）**を追加しており、全166 Roleから目的に合うものを選べる。各専門職の定義には固有の専門知識、調査手順、典型的な失敗、成果物、評価基準、権限・制約がある。
+上記は既存の7 Role。選べる**専門職159種（14分野）**を追加しており、`roles/` の166 Roleから目的に合うものを選べる。各専門職の定義には固有の専門知識、調査手順、典型的な失敗、成果物、評価基準、権限・制約がある。
 
 - [専門職Roleカタログ](docs/specialist-role-catalog.md)：分野別159職種の索引と選定・拡充手順。
 - [勤怠・労務専門Roleの選定と連携](docs/labor-attendance-role-guide.md)：法務10職種、労務・勤怠29職種の連携、根拠照合、決定表とテスト。
 
-Role は担当の視点を定義するもので、AIの資格・専門知識の正しさを保証しない。必要な専門職だけを編成し、許可された一次資料と人間のレビューで検証する。既存の team・バージョン固定・共通方針は変えていない。
+Role は担当の視点を定義するもので、AIの資格・専門知識の正しさを保証しない。必要な専門職だけを編成し、許可された一次資料と人間のレビューで検証する。
+
+**視点Role28種（`roles2/`）** は専門職とは別のライブラリ。生活者・学生・行政・政治の架空人物、文化・創作キャラクター、動物の擬人化を使い、専門家が見落としやすい素朴な疑問、懸念、発想を引き出す。全194 Role（`roles/` 166＋`roles2/` 28）。
+
+- [視点Roleカタログ](docs/perspective-role-catalog.md)：28種類の視点、選定手順、混合チームの例。
+- すべて `kind: persona`。Role ID は両ディレクトリで一意とし、team の `role` には従来同様IDを指定する。変換器は両方を検索し、重複・存在しないID・`roles2/` の非persona型はエラーとする。
+- 模擬意見は実在者の確認・属性全体の代表意見・専門的な根拠ではない。必要なら実際の利用者調査、専門職の確認と独立した事実照合を行う。
 
 ### 起動時の指示の組み立て
 
@@ -65,7 +71,7 @@ Role は担当の視点を定義するもので、AIの資格・専門知識の�
 
 1. 共通方針（`policies/common.md`）
 2. 実行環境（例：`runtimes/herdr.md`）
-3. Role（`roles/<id>.md`）。オーケストレーターには `playbooks/` を続ける
+3. Role（`roles/<id>.md` または `roles2/<id>.md`）。オーケストレーターには `playbooks/` を続ける
 4. 案件のファイル（`teams/<案件>.yaml` の `scenario_files` で指定。省略時は `context.md` だけ）と、同じ team ファイルでそのメンバーに埋めた params
 
 優先順位は次のとおり。
@@ -98,7 +104,7 @@ Role は担当の視点を定義するもので、AIの資格・専門知識の�
 例：介護向けアプリの企画を、オーケストレーター、業界マーケティング担当、PdM、利用者代表で討論する場合。
 
 1. **案件の前提を書く。** `scenarios/care-app-planning/context.md` を作り、front matter（`id`・`version`・`layer: scenario`・`title`）と、案件の世界の事実（対象の利用者、目的、制約、決まっていること）を書く。Role の権限や制約を変える内容は書かない。
-2. **Role を選ぶ。** `roles/` から使える Role を選ぶ（例：`orchestrator`）。[専門職Roleカタログ](docs/specialist-role-catalog.md) も先に検索する。該当しない Role は、`schemas/role.schema.json` に沿って `roles/<id>.md` を新しく作る。案件に固有の事実は Role に書かず、差し替えたい項目は `params` として宣言する（既定値は置かない）。
+2. **Role を選ぶ。** `roles/` と `roles2/` から使える Role を選ぶ（例：`orchestrator`、`ordinary_person`）。[専門職Roleカタログ](docs/specialist-role-catalog.md) と [視点Roleカタログ](docs/perspective-role-catalog.md) を先に検索する。該当しない Role は、`schemas/role.schema.json` に沿って `roles/<id>.md`、専門職とは別の創作視点・生活者視点なら `roles2/<id>.md` を新しく作る。案件に固有の事実は Role に書かず、差し替えたい項目は `params` として宣言する（既定値は置かない）。
 3. **編成を書く。** `teams/care-app-planning.yaml` を作り、使う共通方針・実行環境・手順書・案件・各 Role の版を固定する。メンバーごとに `params`（`required: true` の項目は必須）と `scenario_files` を指定する。
 4. **確かめる。** front matter がスキーマに合うか、team の params が Role の宣言にあるか、`scenario_files` が実在するかを確かめる。
 5. **起動する。** メンバーごとに「共通方針 → 実行環境 → Role（＋手順書）→ 案件のファイル → params」の順に連結して渡す（herdr 上の送り方は [runtimes/herdr.md](runtimes/herdr.md) 第9章）。
