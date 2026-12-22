@@ -8,7 +8,7 @@ AIエージェント同士の討論、意思決定支援、業務遂行を統合
 
 単に複数のAIを接続するのではなく、AgentとRoleを分離し、役割・専門性・責任・権限・判断基準を明確にする。目的に応じて仮想組織を編成し、市場調査から製品企画、設計、開発、検証、改善までを支援する。
 
-中核Roleの候補：
+中核Roleの例：
 
 - オーケストレーター
 - マーケティング責任者
@@ -52,7 +52,12 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 | client_clerk | persona | [client_clerk.md](roles/client_clerk.md) | 顧客企業の事務員（パート）。導入で仕事が変わる側の受け止め方。params を変えて複数人を置ける |
 | client_family_clerk | persona | [client_family_clerk.md](roles/client_family_clerk.md) | 顧客企業の社長の配偶者（事務職）。経営者の家族と事務担当の二重の立場からの声 |
 
-中核Roleの候補（マーケティング責任者、PdM、CTO、品質・リスク管理責任者、反対意見・第三者検証担当）は、まだ定義していない。
+上記は既存の7 Role。選べる**専門職159種（14分野）**を追加しており、全166 Roleから目的に合うものを選べる。各専門職の定義には固有の専門知識、調査手順、典型的な失敗、成果物、評価基準、権限・制約がある。
+
+- [専門職Roleカタログ](docs/specialist-role-catalog.md)：分野別159職種の索引と選定・拡充手順。
+- [勤怠・労務専門Roleの選定と連携](docs/labor-attendance-role-guide.md)：法務10職種、労務・勤怠29職種の連携、根拠照合、決定表とテスト。
+
+Role は担当の視点を定義するもので、AIの資格・専門知識の正しさを保証しない。必要な専門職だけを編成し、許可された一次資料と人間のレビューで検証する。既存の team・バージョン固定・共通方針は変えていない。
 
 ### 起動時の指示の組み立て
 
@@ -93,7 +98,7 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 例：介護向けアプリの企画を、オーケストレーター、業界マーケティング担当、PdM、利用者代表で討論する場合。
 
 1. **案件の前提を書く。** `scenarios/care-app-planning/context.md` を作り、front matter（`id`・`version`・`layer: scenario`・`title`）と、案件の世界の事実（対象の利用者、目的、制約、決まっていること）を書く。Role の権限や制約を変える内容は書かない。
-2. **Role を選ぶ。** `roles/` から使える Role を選ぶ（例：`orchestrator`）。ない Role（例：PdM、業界マーケティング担当、利用者代表）は、`schemas/role.schema.json` に沿って `roles/<id>.md` を新しく作る。案件に固有の事実は Role に書かず、差し替えたい項目は `params` として宣言する（既定値は置かない）。
+2. **Role を選ぶ。** `roles/` から使える Role を選ぶ（例：`orchestrator`）。[専門職Roleカタログ](docs/specialist-role-catalog.md) も先に検索する。該当しない Role は、`schemas/role.schema.json` に沿って `roles/<id>.md` を新しく作る。案件に固有の事実は Role に書かず、差し替えたい項目は `params` として宣言する（既定値は置かない）。
 3. **編成を書く。** `teams/care-app-planning.yaml` を作り、使う共通方針・実行環境・手順書・案件・各 Role の版を固定する。メンバーごとに `params`（`required: true` の項目は必須）と `scenario_files` を指定する。
 4. **確かめる。** front matter がスキーマに合うか、team の params が Role の宣言にあるか、`scenario_files` が実在するかを確かめる。
 5. **起動する。** メンバーごとに「共通方針 → 実行環境 → Role（＋手順書）→ 案件のファイル → params」の順に連結して渡す（herdr 上の送り方は [runtimes/herdr.md](runtimes/herdr.md) 第9章）。
