@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""roles/ と文書（policies・runtimes・playbooks・scenarios）の front matter を schemas/ で検証する。
+"""roles/・roles2/ と文書（policies・runtimes・playbooks・scenarios）の front matter を schemas/ で検証する。
 
 jsonschema（MIT ライセンス）が入っていない環境では、スキーマ検証のテストを skip する。
 """
@@ -24,6 +24,7 @@ except ImportError:  # pragma: no cover - 環境による
     jsonschema = None
 
 DOCUMENT_DIRS = ("policies", "runtimes", "playbooks", "scenarios")
+ROLE_DIRS = ("roles", "roles2")
 
 
 def _validator(name: str):
@@ -35,14 +36,18 @@ def _validator(name: str):
 class FrontMatterSchemaTest(unittest.TestCase):
     def test_roles_match_role_schema(self) -> None:
         validator = _validator("role.schema.json")
-        paths = sorted((ROOT / "roles").glob("*.md"))
+        paths = [p for d in ROLE_DIRS for p in sorted((ROOT / d).glob("*.md"))]
         self.assertTrue(any(p.stem == "factcheck" for p in paths))
+        self.assertTrue(any(p.parent.name == "roles2" for p in paths))
+        self.assertEqual(len(paths), len({p.stem for p in paths}), "Role ID の重複")
         for path in paths:
             with self.subTest(role=path.name):
                 meta, _ = ct.split_front_matter(path)
                 errors = [e.message for e in validator.iter_errors(meta)]
                 self.assertEqual(errors, [])
                 self.assertEqual(meta["id"], path.stem)
+                if path.parent.name == "roles2":
+                    self.assertEqual(meta["kind"], "persona")
 
     def test_documents_match_document_schema(self) -> None:
         validator = _validator("document.schema.json")
@@ -67,7 +72,7 @@ class VersionTextTest(unittest.TestCase):
 
     def test_body_version_matches_front_matter(self) -> None:
         checked = 0
-        for d in ("roles", *DOCUMENT_DIRS):
+        for d in (*ROLE_DIRS, *DOCUMENT_DIRS):
             for path in sorted((ROOT / d).rglob("*.md")):
                 meta, body = ct.split_front_matter(path)
                 found = re.search(r"^- Version: (\d+\.\d+\.\d+)", body, re.M)
@@ -81,7 +86,7 @@ class VersionTextTest(unittest.TestCase):
 
     def test_no_repeated_version_prefix(self) -> None:
         # 版を上げるときの置き換えで「0.2.0 で0.2.0 で」が残っていた
-        for d in ("roles", *DOCUMENT_DIRS):
+        for d in (*ROLE_DIRS, *DOCUMENT_DIRS):
             for path in sorted((ROOT / d).rglob("*.md")):
                 with self.subTest(document=str(path.relative_to(ROOT))):
                     text = path.read_text(encoding="utf-8")

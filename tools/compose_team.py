@@ -28,6 +28,8 @@ LEADER_ROLE_ID = "orchestrator"
 HERDR_LEADER_ROLE = "leader"
 BRIEF_TOKEN_RE = re.compile(r"^[A-Za-z0-9]{8,32}$")
 HERDR_ROLE_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+ROLE_ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+ROLE_DIRECTORIES = ("roles", "roles2")
 FRONT_MATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n?", re.DOTALL)
 LAYER_ORDER_TEXT = (
     "連結の順序: 共通方針 → 実行環境 → Role（手順書があれば続ける）→ 案件のファイル → params。"
@@ -47,6 +49,21 @@ def repo_root_from(start: Path | None = None) -> Path:
         if (candidate / "teams").is_dir() and (candidate / "roles").is_dir():
             return candidate
     raise ComposeError("リポジトリ根（teams/ と roles/ がある場所）が見つからない")
+
+
+def resolve_role_path(root: Path, role_id: str) -> Path:
+    """Role ID は両方のRoleディレクトリで一意。既存のteam形式は変えない。"""
+    if not ROLE_ID_RE.fullmatch(role_id):
+        raise ComposeError(f"Role ID の形式が違う: {role_id!r}")
+    candidates = [
+        root / directory / f"{role_id}.md" for directory in ROLE_DIRECTORIES
+    ]
+    matches = [path for path in candidates if path.is_file()]
+    if not matches:
+        raise ComposeError(f"Role が見つからない (roles/・roles2/): {role_id}")
+    if len(matches) != 1:
+        raise ComposeError(f"Role ID が roles/ と roles2/ で重複: {role_id}")
+    return matches[0]
 
 
 def load_yaml(path: Path) -> Any:
@@ -475,8 +492,10 @@ def compose_team(
         member_id = require_str(member.get("member_id"), "member_id")
         role_id = require_str(member.get("role"), f"{member_id}.role")
         role_version = require_str(member.get("role_version"), f"{member_id}.role_version")
-        role_path = root / "roles" / f"{role_id}.md"
+        role_path = resolve_role_path(root, role_id)
         role_meta, role_text = split_front_matter(role_path)
+        if role_path.parent.name == "roles2" and role_meta.get("kind") != "persona":
+            raise ComposeError(f"{role_path} は persona 型の Role である必要がある")
         if role_meta.get("id") != role_id:
             raise ComposeError(f"{role_path} の id が {role_id!r} ではない")
         check_version(role_meta.get("version"), role_version, str(role_path))

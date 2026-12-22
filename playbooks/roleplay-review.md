@@ -1,6 +1,6 @@
 ---
 id: roleplay-review
-version: 0.1.1
+version: 0.1.2
 layer: playbook
 title: ロールプレイ型の討論・レビューの進め方
 summary: 複数のAgentに登場人物の役（persona）を与え、提案や資料を事前に検討するときの進め方。実運用の知見。
@@ -8,8 +8,8 @@ summary: 複数のAgentに登場人物の役（persona）を与え、提案や�
 
 # ロールプレイ型の討論・レビューの進め方（実運用の知見）
 
-- Version: 0.1.1（旧 `roles/01_herdr_system.md` 第10章から分離）
-- Last updated: 2026-12-19
+- Version: 0.1.2（0.1.2 で `roles2/` の視点Roleを追加。旧 `roles/01_herdr_system.md` 第10章から分離）
+- Last updated: 2026-12-22
 - 使う人: オーケストレーター（進行役）
 - 関連: 討論そのものの手順は [playbooks/orchestration.md](orchestration.md) の「7. 討論プロトコル」、herdr上の送受信は [runtimes/herdr.md](../runtimes/herdr.md) 第9章。
 
@@ -48,7 +48,8 @@ summary: 複数のAgentに登場人物の役（persona）を与え、提案や�
 
 ## 5. 役の組み立て方（再利用のための追記）
 
-- 役は `roles/` の persona 型の Role から選び、案件の知見をどのメンバーに渡すかは team の `scenario_files` で決める（[README](../README.md)「案件の知見（notes）の扱い」）。案件固有の事実は `scenarios/<案件>/context.md` で、役ごとの差は `teams/<案件>.yaml` の `params` で渡す。Role本文を案件のために書き換えない。
+- 役は `roles/` または `roles2/` の persona 型の Role から選び、案件の知見をどのメンバーに渡すかは team の `scenario_files` で決める（[README](../README.md)「案件の知見（notes）の扱い」）。案件固有の事実は `scenarios/<案件>/context.md` で、役ごとの差は `teams/<案件>.yaml` の `params` で渡す。Role本文を案件のために書き換えない。
+- 生活者・学生・公共の立場・文化的な人物像・擬人化した動物など、専門職と異なる視点を求める場合は [視点Roleカタログ](../docs/perspective-role-catalog.md) から必要最小限を選ぶ。設定された人物の意見は仮説として扱い、専門職の判断・原文照合・実際の利用者調査の代わりにしない。
 - 同じ型の役を複数置くとき（例：事務員を2人）は、`params` を変えた別人として置き、「他の役に寄せない」を指示に含める。
 - 役から得た新しい傾向は、Role本文ではなく `scenarios/<案件>/notes/<member_id>.md` に書く。複数の案件で同じ傾向が確かめられたら、Role本文へ一般化して移す（Roleの版を上げる）。
 - 「この役から引き出すとよい問い」は各Roleの本文にある。案件に特有の問いは案件側（`notes/<member_id>.md`）に置く。
