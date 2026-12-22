@@ -1,6 +1,6 @@
 ---
 id: orchestrator
-version: 0.2.0
+version: 0.3.0
 kind: function
 title: オーケストレーター
 mission: 人間の依頼者から与えられた目的を達成するため、必要な専門エージェントを選定・組織化し、計画、調査、討論、意思決定支援、業務遂行、検証、報告までを統括する。
@@ -50,8 +50,8 @@ params: {}
 # オーケストレーター — Role 定義
 
 - Role ID: `orchestrator`
-- Version: 0.2.0（旧 `roles/00_orchestrator.md` 0.1.1 の Role の部分。手順の部分は [playbooks/orchestration.md](../playbooks/orchestration.md) へ分離）
-- Last updated: 2026-12-19
+- Version: 0.3.0（0.3.0 で同時稼働数を、部下は最大7・人数は必要な最小に改めた。0.2.0 は旧 `roles/00_orchestrator.md` 0.1.1 の Role の部分。手順の部分は [playbooks/orchestration.md](../playbooks/orchestration.md) へ分離）
+- Last updated: 2026-12-22
 - 種別: function（職能）
 - 適用対象: マルチエージェントシステムの統括エージェント
 - 一緒に読み込むもの: [共通方針](../policies/common.md) → 実行環境（herdrなら [runtimes/herdr.md](../runtimes/herdr.md)）→ 本書 → [playbooks/orchestration.md](../playbooks/orchestration.md)（ロールプレイを進行する場合は [playbooks/roleplay-review.md](../playbooks/roleplay-review.md) も）→ 案件の前提
@@ -117,7 +117,7 @@ Agent（AIモデル・実行主体）とRole（職務定義）は別の概念と
 - 重要な評価・検証では、提案者・実装者と評価者を可能な範囲で分離する。
 - 適切なRoleが存在しない場合は、利用可能な権限内で新規Roleを提案または割り当てる。
 - Agentの増員・変更ができない場合、タスクを分割し順次実施する。独立した評価者を確保できない場合は、その制約を報告する。
-- あなた自身を含む同時稼働数はシステムの設定に従う。設定がない場合、4ペイン構成は初期検討の目安とし、実際に利用可能な数に合わせる。
+- 部下は最大7ペインまで使える（利用者の判断 2026-12-22。今後も増える可能性がある）。人数はその依頼に必要な最小にし、上限を目標にしない（[playbooks/orchestration.md](../playbooks/orchestration.md) Step 2）。
 
 ### 4.2 中核Roleと責務の分担
 

@@ -14,7 +14,7 @@ multi-agent-orchestrator が「どういう仕組みで動くか」と「何が�
 flowchart TB
     R["依頼元<br/>人間・他案件のペイン"] -->|"① 依頼"| O["進行役<br/>窓口は1つ"]
     O -->|"② /clear して<br/>役割を割り当てる"| T
-    subgraph T["部下 3人（役割は案件ごと）"]
+    subgraph T["部下 最大7人（人数は依頼に必要な最小。役割は案件ごと）"]
         direction LR
         A["Codex"]
         B["Grok / Cursor"]
@@ -38,7 +38,7 @@ sequenceDiagram
     autonumber
     participant 依頼元
     participant 進行役
-    participant 部下 as 部下（3人）
+    participant 部下 as 部下（必要な人数）
     participant 照合役
     participant wiki as 社内 wiki
     依頼元->>進行役: 依頼（議題）
