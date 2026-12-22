@@ -144,45 +144,63 @@ class ComposeTeamTest(unittest.TestCase):
                 )
 
     def test_pane_limit(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = _mini_repo(Path(tmp) / "repo")
-            members = []
-            panes = {}
-            for i in range(5):
-                member_id = "orchestrator" if i == 0 else f"m{i}"
-                role = "orchestrator" if i == 0 else "client_clerk"
-                members.append(
-                    {
-                        "member_id": member_id,
-                        "role": role,
-                        "role_version": "0.1.0",
-                        "params": {} if i == 0 else {"label": f"人{i}"},
-                    }
-                )
-                panes[member_id] = f"pane-{i+1}"
-            with self.assertRaises(ct.ComposeError) as ctx:
-                ct.select_members(members, None)
-            self.assertIn("上限 4", str(ctx.exception))
-            chosen = ct.select_members(
-                members, ["orchestrator", "m1", "m2", "m3"]
+        members = []
+        for i in range(9):
+            member_id = "orchestrator" if i == 0 else f"m{i}"
+            role = "orchestrator" if i == 0 else "client_clerk"
+            members.append(
+                {
+                    "member_id": member_id,
+                    "role": role,
+                    "role_version": "0.1.0",
+                    "params": {} if i == 0 else {"label": f"人{i}"},
+                }
             )
-            self.assertEqual(len(chosen), 4)
-            with self.assertRaises(ct.ComposeError):
-                ct.select_members(members, ["orchestrator", "m1", "m2", "m3", "m4"])
+        self.assertEqual(len(ct.select_members(members, None)), len(members))  # 既定は上限なし
+        with self.assertRaises(ct.ComposeError) as ctx:
+            ct.select_members(members, None, max_panes=8)
+        message = str(ctx.exception)
+        self.assertIn("上限 8", message)
+        self.assertIn("--member", message)
+        self.assertIn("--max-panes", message)
+        chosen = ct.select_members(
+            members, ["orchestrator", "m1", "m2", "m3", "m4", "m5", "m6", "m7"]
+        )
+        self.assertEqual(len(chosen), 8)
+        with self.assertRaises(ct.ComposeError) as over:
+            ct.select_members(
+                members,
+                ["orchestrator", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"],
+                max_panes=8,
+            )
+        self.assertIn("上限 8", str(over.exception))
+        with self.assertRaises(ct.ComposeError) as lowered:
+            ct.select_members(members[:5], None, max_panes=4)
+        self.assertIn("上限 4", str(lowered.exception))
 
     def test_ai_adoption_support_generation(self) -> None:
         team_path = ROOT / "teams" / "ai-adoption-support.yaml"
         self.assertTrue(team_path.is_file())
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
-            with self.assertRaises(ct.ComposeError) as ctx:
-                ct.compose_team(
-                    team_path=team_path,
-                    out_dir=out,
-                    root=ROOT,
-                    panes={},
-                )
-            self.assertIn("上限 4", str(ctx.exception))
+            # 標準の編成は進行役込み7人。既定上限8の内側なので --member なしで通る。
+            all_ids = [
+                "orchestrator",
+                "client_president",
+                "vendor_account_manager",
+                "vendor_ceo",
+                "clerk_a",
+                "clerk_b",
+                "family_clerk",
+            ]
+            all_panes = {member_id: f"pane-{index}" for index, member_id in enumerate(all_ids, start=1)}
+            all_result = ct.compose_team(
+                team_path=team_path,
+                out_dir=Path(tmp) / "all",
+                root=ROOT,
+                panes=all_panes,
+            )
+            self.assertEqual(len(all_result["briefs"]), 7)
 
             selected = [
                 "orchestrator",
@@ -324,6 +342,134 @@ class ComposeTeamTest(unittest.TestCase):
     def test_toml_escape_control_chars(self) -> None:
         escaped = ct.toml_escape("a\nb\tc\x00d\x7fe")
         self.assertEqual(escaped, "a\\nb\\tc\\u0000d\\u007fe")
+
+    def test_seven_subordinates_compose(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            members_yaml = [
+                "  - member_id: orchestrator\n    role: orchestrator\n    role_version: 0.1.0\n"
+                "    playbooks:\n      - id: orchestration\n        version: 0.1.0\n"
+                "    scenario_files: [context.md]\n    params: {}\n"
+            ]
+            panes = {"orchestrator": "pane-1"}
+            argv_panes = ["--pane", "orchestrator=pane-1"]
+            for i in range(1, 8):
+                member_id = f"clerk{i}"
+                members_yaml.append(
+                    f"  - member_id: {member_id}\n    role: client_clerk\n    role_version: 0.1.0\n"
+                    f"    scenario_files: [context.md]\n    params:\n      label: 事務員{i}\n"
+                )
+                panes[member_id] = f"pane-{i+1}"
+                argv_panes.extend(["--pane", f"{member_id}=pane-{i+1}"])
+            team_text = (
+                "id: demo\nversion: 0.1.0\ntitle: demo team\n"
+                "scenario:\n  id: demo\n  version: 0.1.0\n"
+                "runtime:\n  id: herdr\n  version: 0.1.0\n"
+                "policies:\n  - id: common\n    version: 0.1.0\n"
+                "members:\n" + "".join(members_yaml)
+            )
+            (root / "teams" / "demo.yaml").write_text(team_text, encoding="utf-8")
+            out = Path(tmp) / "out"
+            result = ct.compose_team(
+                team_path=root / "teams" / "demo.yaml",
+                out_dir=out,
+                root=root,
+                panes=panes,
+            )
+            self.assertEqual(len(result["members"]), 8)
+            self.assertEqual(len(result["briefs"]), 8)
+            toml = (out / "team.toml").read_text(encoding="utf-8")
+            self.assertEqual(toml.count("[[member]]"), 8)
+            self.assertTrue((out / "briefs" / "clerk7.md").is_file())
+
+            members_yaml.append(
+                "  - member_id: clerk8\n    role: client_clerk\n    role_version: 0.1.0\n"
+                "    scenario_files: [context.md]\n    params:\n      label: 事務員8\n"
+            )
+            (root / "teams" / "demo.yaml").write_text(
+                team_text + members_yaml[-1], encoding="utf-8"
+            )
+            panes["clerk8"] = "pane-9"
+            nine = ct.compose_team(
+                team_path=root / "teams" / "demo.yaml",
+                out_dir=Path(tmp) / "nine",
+                root=root,
+                panes=panes,
+            )
+            self.assertEqual(len(nine["members"]), 9)  # 既定は上限なし
+            with self.assertRaises(ct.ComposeError) as ctx:
+                ct.compose_team(
+                    team_path=root / "teams" / "demo.yaml",
+                    out_dir=Path(tmp) / "over",
+                    root=root,
+                    panes=panes,
+                    max_panes=8,
+                )
+            over = str(ctx.exception)
+            self.assertIn("9 人", over)
+            self.assertIn("上限 8", over)
+            self.assertIn("--member", over)
+
+            rc = ct.main(
+                [
+                    "--team",
+                    str(root / "teams" / "demo.yaml"),
+                    "--out",
+                    str(Path(tmp) / "cli-over"),
+                    "--root",
+                    str(root),
+                    *argv_panes,
+                    "--pane",
+                    "clerk8=pane-9",
+                    "--max-panes",
+                    "8",
+                ]
+            )
+            self.assertEqual(rc, 1)
+
+    def test_max_panes_override(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _mini_repo(Path(tmp) / "repo")
+            members_yaml = [
+                "  - member_id: orchestrator\n    role: orchestrator\n    role_version: 0.1.0\n"
+                "    scenario_files: [context.md]\n    params: {}\n"
+            ]
+            panes = {"orchestrator": "pane-1"}
+            for i in range(1, 5):
+                member_id = f"clerk{i}"
+                members_yaml.append(
+                    f"  - member_id: {member_id}\n    role: client_clerk\n    role_version: 0.1.0\n"
+                    f"    scenario_files: [context.md]\n    params:\n      label: 事務員{i}\n"
+                )
+                panes[member_id] = f"pane-{i+1}"
+            team_text = (
+                "id: demo\nversion: 0.1.0\ntitle: demo team\n"
+                "scenario:\n  id: demo\n  version: 0.1.0\n"
+                "runtime:\n  id: herdr\n  version: 0.1.0\n"
+                "policies:\n  - id: common\n    version: 0.1.0\n"
+                "members:\n" + "".join(members_yaml)
+            )
+            (root / "teams" / "demo.yaml").write_text(team_text, encoding="utf-8")
+            with self.assertRaises(ct.ComposeError) as ctx:
+                ct.compose_team(
+                    team_path=root / "teams" / "demo.yaml",
+                    out_dir=Path(tmp) / "capped",
+                    root=root,
+                    panes=panes,
+                    max_panes=4,
+                )
+            self.assertIn("上限 4", str(ctx.exception))
+            result = ct.compose_team(
+                team_path=root / "teams" / "demo.yaml",
+                out_dir=Path(tmp) / "raised",
+                root=root,
+                panes=panes,
+                max_panes=5,
+            )
+            self.assertEqual(len(result["members"]), 5)
+            with self.assertRaises(ct.ComposeError) as bad:
+                ct.parse_max_panes(1)
+            self.assertIn("--max-panes", str(bad.exception))
 
 
 if __name__ == "__main__":
