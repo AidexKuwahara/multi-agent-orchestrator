@@ -8,7 +8,7 @@ turn-forum に渡すのと同じ引数をそのまま渡す。協議に関係し
         [--sole NAME] [--allow "NAME:posts=理由"] [--allow "NAME:materials=理由"] [--no-herdr]
 
 照らす規則（playbooks/orchestration.md Step 2、runtimes/herdr.md 第10章、学びの台帳 L-010・L-011）
-    1. 引数が turn-forum に受け付けられる形か：参加者 2〜4 人、名前は英小文字・数字・-・_（32字まで）、
+    1. 引数が turn-forum に受け付けられる形か：参加者 2 人以上（上限なし。kuwa2005/herdr #82）、名前は英小文字・数字・-・_（32字まで）、
        名前とペインの重複なし、posts・wakes は 1 以上、付加項目は posts・wakes だけ、全員に --role。
     2. 重い役（照合役・批判役・懐疑役・唯一の当事者）に、少ない発言の枠（posts が 5 未満）を置かない。
        5 は進行役が決めた境界（2026-12-20）：規則の例は posts=3、既定は 8。変えるときは orchestration.md に書く。
@@ -45,7 +45,6 @@ from pathlib import Path
 from typing import Callable
 
 MIN_MEMBERS = 2
-MAX_MEMBERS = 4  # herdr の FORUM_MAX_MEMBERS
 DEFAULT_POSTS = 8  # herdr の FORUM_DEFAULT_POSTS_PER_MEMBER
 MIN_POSTS_HEAVY = 5
 NAME_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")  # herdr の TEAM_ROLE_KEY_RE
@@ -283,8 +282,8 @@ def check(argv: list[str], agent_lookup: Callable[[], dict[str, str]] | None = h
             problems.append(msg)
 
     # 規則1：turn-forum に受け付けられる形
-    if not MIN_MEMBERS <= len(members) <= MAX_MEMBERS:
-        problems.append(f"参加者は {MIN_MEMBERS}〜{MAX_MEMBERS} 人（今は {len(members)} 人）")
+    if len(members) < MIN_MEMBERS:
+        problems.append(f"参加者は {MIN_MEMBERS} 人以上（今は {len(members)} 人）")
     for m in members:
         if not NAME_RE.match(m.name):
             problems.append(f"名前 {m.name!r} は英小文字で始まり、英小文字・数字・-・_ の32字まで")
