@@ -260,12 +260,20 @@ class InputTest(Base):
     def test_member_count_and_role_mismatch(self) -> None:
         rc, out = self.run_main(self.forum(["a=x", "b=y", "c=z", "d=w", "e=v"], ["x=1", "y=2", "z=3", "w=4", "q=5"]))
         self.assertEqual(rc, 1)
-        self.assertIn("2〜4 人", out)
+        self.assertNotIn("人以上", out)  # 5 人は人数では断らない（上限なし）
         self.assertIn("v（e）に --role が無い", out)
         self.assertIn("--role q", out)
         rc, out = self.run_main(self.forum(["a=x"], ["x=1"]))
         self.assertEqual(rc, 1)
         self.assertIn("今は 1 人", out)
+
+    def test_seven_members_pass(self) -> None:
+        names = ["a", "b", "c", "d", "e", "f", "g"]
+        members = [f"p{i}={n}" for i, n in enumerate(names)]
+        roles = [f"{n}=役{i}" for i, n in enumerate(names)]
+        rc, out = self.run_main(self.forum(members, roles))
+        self.assertNotIn("人以上", out)
+        self.assertNotIn("--role が無い", out)
 
     def test_forms_turn_forum_rejects(self) -> None:
         rc, out = self.run_main(self.forum(["a=x", "a=y"], ["x=1", "y=2"]))
