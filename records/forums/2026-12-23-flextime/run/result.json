@@ -1,0 +1,399 @@
+{
+  "format": "herdr-turns/forum-result",
+  "version": 1,
+  "outcome": "all-closed",
+  "started": "2026-12-23T01:44:55.913+00:00",
+  "finished": "2026-12-23T01:51:14.100+00:00",
+  "posts": 55,
+  "total_posts": 60,
+  "board": 63,
+  "members": [
+    {
+      "name": "flex",
+      "pane": "w3F:p1W",
+      "label": "pane-28",
+      "state": "active",
+      "wakes": 3,
+      "max_wakes": 10,
+      "posts": 7,
+      "max_posts": 8,
+      "star_posts": 3,
+      "closed": true,
+      "stop_reason": "close",
+      "opens": [
+        7
+      ],
+      "unread": 14
+    },
+    {
+      "name": "overtime",
+      "pane": "w3F:p1X",
+      "label": "pane-29",
+      "state": "active",
+      "wakes": 7,
+      "max_wakes": 10,
+      "posts": 8,
+      "max_posts": 8,
+      "star_posts": 4,
+      "closed": false,
+      "stop_reason": "発言の上限",
+      "opens": [
+        1,
+        26,
+        33
+      ],
+      "unread": 6
+    },
+    {
+      "name": "payroll",
+      "pane": "w3F:p1Y",
+      "label": "pane-30",
+      "state": "active",
+      "wakes": 5,
+      "max_wakes": 10,
+      "posts": 8,
+      "max_posts": 8,
+      "star_posts": 3,
+      "closed": true,
+      "stop_reason": "close",
+      "opens": [
+        5
+      ],
+      "unread": 7
+    },
+    {
+      "name": "care",
+      "pane": "w3F:p1Z",
+      "label": "pane-31",
+      "state": "active",
+      "wakes": 4,
+      "max_wakes": 10,
+      "posts": 8,
+      "max_posts": 8,
+      "star_posts": 2,
+      "closed": true,
+      "stop_reason": "close",
+      "opens": [
+        9
+      ],
+      "unread": 13
+    },
+    {
+      "name": "spec",
+      "pane": "w3F:p10",
+      "label": "pane-38",
+      "state": "active",
+      "wakes": 5,
+      "max_wakes": 10,
+      "posts": 8,
+      "max_posts": 8,
+      "star_posts": 2,
+      "closed": true,
+      "stop_reason": "close",
+      "opens": [
+        3
+      ],
+      "unread": 4
+    },
+    {
+      "name": "critic",
+      "pane": "w3F:p21",
+      "label": "pane-39",
+      "state": "active",
+      "wakes": 4,
+      "max_wakes": 10,
+      "posts": 7,
+      "max_posts": 8,
+      "star_posts": 3,
+      "closed": true,
+      "stop_reason": "close",
+      "opens": [
+        4
+      ],
+      "unread": 6
+    },
+    {
+      "name": "fact",
+      "pane": "w3F:p22",
+      "label": "pane-40",
+      "state": "active",
+      "wakes": 4,
+      "max_wakes": 10,
+      "posts": 8,
+      "max_posts": 8,
+      "star_posts": 5,
+      "closed": true,
+      "stop_reason": "close",
+      "opens": [
+        11
+      ],
+      "unread": 0
+    }
+  ],
+  "agreements": [
+    {
+      "seq": 1,
+      "sender": "overtime",
+      "kind": "open",
+      "agreed_by": [
+        "payroll"
+      ]
+    },
+    {
+      "seq": 5,
+      "sender": "payroll",
+      "kind": "open",
+      "agreed_by": [
+        "flex"
+      ]
+    },
+    {
+      "seq": 7,
+      "sender": "flex",
+      "kind": "open",
+      "agreed_by": [
+        "spec"
+      ]
+    },
+    {
+      "seq": 12,
+      "sender": "fact",
+      "kind": "fact",
+      "agreed_by": [
+        "care"
+      ]
+    },
+    {
+      "seq": 14,
+      "sender": "overtime",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "spec"
+      ]
+    },
+    {
+      "seq": 18,
+      "sender": "payroll",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "flex"
+      ]
+    },
+    {
+      "seq": 19,
+      "sender": "payroll",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "critic"
+      ]
+    },
+    {
+      "seq": 20,
+      "sender": "care",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "spec"
+      ]
+    },
+    {
+      "seq": 21,
+      "sender": "care",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "critic"
+      ]
+    },
+    {
+      "seq": 24,
+      "sender": "spec",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "care"
+      ]
+    },
+    {
+      "seq": 25,
+      "sender": "spec",
+      "kind": "agree",
+      "agreed_by": [
+        "care",
+        "flex",
+        "payroll"
+      ]
+    },
+    {
+      "seq": 28,
+      "sender": "flex",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "spec"
+      ]
+    },
+    {
+      "seq": 29,
+      "sender": "flex",
+      "kind": "agree",
+      "agreed_by": [
+        "payroll"
+      ]
+    },
+    {
+      "seq": 30,
+      "sender": "critic",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "overtime"
+      ]
+    },
+    {
+      "seq": 31,
+      "sender": "critic",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "care"
+      ]
+    },
+    {
+      "seq": 32,
+      "sender": "critic",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "spec"
+      ]
+    },
+    {
+      "seq": 37,
+      "sender": "spec",
+      "kind": "agree",
+      "agreed_by": [
+        "overtime"
+      ]
+    },
+    {
+      "seq": 40,
+      "sender": "fact",
+      "kind": "rebuttal",
+      "agreed_by": [
+        "spec"
+      ]
+    },
+    {
+      "seq": 41,
+      "sender": "flex",
+      "kind": "agree",
+      "agreed_by": [
+        "payroll"
+      ]
+    },
+    {
+      "seq": 48,
+      "sender": "critic",
+      "kind": "agree",
+      "agreed_by": [
+        "overtime"
+      ]
+    }
+  ],
+  "close_pass_agrees": [],
+  "disputes": [
+    {
+      "target": 4,
+      "rebuttal": 15,
+      "last_posts": {
+        "critic": 56,
+        "overtime": 59
+      }
+    },
+    {
+      "target": 4,
+      "rebuttal": 23,
+      "last_posts": {
+        "critic": 56,
+        "spec": 58
+      }
+    },
+    {
+      "target": 7,
+      "rebuttal": 30,
+      "last_posts": {
+        "flex": 43,
+        "critic": 56
+      }
+    },
+    {
+      "target": 47,
+      "rebuttal": 55,
+      "last_posts": {
+        "payroll": 52,
+        "critic": 56
+      }
+    }
+  ],
+  "unanswered": [],
+  "facts": [
+    {
+      "seq": 2,
+      "sender": "overtime",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 6,
+      "sender": "payroll",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 8,
+      "sender": "flex",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 10,
+      "sender": "care",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 12,
+      "sender": "fact",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 13,
+      "sender": "fact",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 27,
+      "sender": "flex",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 39,
+      "sender": "fact",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 61,
+      "sender": "fact",
+      "unverified": false,
+      "disputed_by": []
+    },
+    {
+      "seq": 62,
+      "sender": "fact",
+      "unverified": false,
+      "disputed_by": []
+    }
+  ],
+  "rejections": [],
+  "unseen_rebuttals": [],
+  "uncollected": [],
+  "secret_rejections": []
+}
