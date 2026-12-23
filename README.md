@@ -40,6 +40,8 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 | [forum-agenda-template.md](playbooks/forum-agenda-template.md) | 協議（turn-forum）の議題の末尾に貼る共通の約束と、議題ごとの許可の欄 |
 | [lessons.md](playbooks/lessons.md) | 学びの台帳。失敗・原因・規則・根拠と、防ぐ失敗の「出来事のタグ」 |
 
+重大な判断に独立の検証担当を置く試行では [独立意思決定レビュー](docs/decision-review.md) を参照。結論案の版と未解決事項を点検する [tools/review_gate.py](tools/review_gate.py) を用意している（既定の手順・承認を代替しない）。
+
 議論1回ごとの記録は [records/consults.jsonl](records/consults.jsonl) に残し、[tools/evolve.py](tools/evolve.py) で始める前の確認（brief）、記録（add）、見直しの合図（review）を行う（[orchestration.md](playbooks/orchestration.md) 13.5）。
 
 ### Role一覧
