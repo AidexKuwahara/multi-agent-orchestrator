@@ -23,7 +23,7 @@ members:
     label: オーケストレーター（進行役）
     playbooks:
       - id: orchestration
-        version: 0.24.0
+        version: 0.25.0
       - id: lessons
         version: 0.14.2
       - id: roleplay-review
