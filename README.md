@@ -47,6 +47,7 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 | 手順書 | 用途 |
 |---|---|
 | [orchestration.md](playbooks/orchestration.md) | 起動時のプロトコル、討論プロトコル、タスク管理、意思決定、品質、停止条件、報告 |
+| [forum.md](playbooks/forum.md) | 部下どうしの対話と協議の手順。使うときだけ読む |
 | [roleplay-review.md](playbooks/roleplay-review.md) | ロールプレイ型の討論・レビューの進め方（実運用の知見） |
 | [forum-agenda-template.md](playbooks/forum-agenda-template.md) | 協議（turn-forum）の議題の末尾に貼る共通の約束と、議題ごとの許可の欄 |
 | [lessons.md](playbooks/lessons.md) | 学びの台帳。失敗・原因・規則・根拠と、防ぐ失敗の「出来事のタグ」 |

@@ -10,8 +10,8 @@
 1. [roles/orchestrator.md](roles/orchestrator.md) — 自分の Role（使命・責任・権限）
 2. [policies/common.md](policies/common.md) — 全 Agent 共通の方針（情報の扱い、根拠なく合わせない）
 3. [playbooks/orchestration.md](playbooks/orchestration.md) — 進め方（Step 1〜5、討論、品質、第9章の意思決定、第13章の自己改良と台帳）
-4. [runtimes/herdr.md](runtimes/herdr.md) — herdr での実際の操作（第2章の役の割り当て、第5章の完了の正本、9.5 のファイル回答、9.8 の協議、第11章のペインの増設と起動）
-5. `python3 tools/evolve.py brief` を実行し、学びの台帳（[playbooks/lessons.md](playbooks/lessons.md)）と議論の台帳（[records/consults.jsonl](records/consults.jsonl)）の要点を読む
+4. [runtimes/herdr.md](runtimes/herdr.md) — herdr での実際の操作（第2章の役の割り当て、第5章の完了の正本、9.5 のファイル回答、協議は使うときだけ playbooks/forum.md、第11章のペインの増設と起動）
+5. `python3 tools/evolve.py brief` を実行し、学びの台帳（[playbooks/lessons.md](playbooks/lessons.md)）と議論の台帳（`.local/records/consults.jsonl`。PC ごとの物で、git に載らない）の要点を読む
 6. 仕組みの全体と進化の経緯は [docs/EVOLUTION.md](docs/EVOLUTION.md)、残っている課題は GitHub のラベル「課題」の Issue
 7. 専門職を編成するときは、[第5章の職業インデックス](#5-職業インデックスrole選定用) から既存Roleを選ぶ。生活者や架空人物などの視点を加えるときは、第6章の視点Roleインデックス（`roles2/`）を選ぶ。いずれも該当するRole定義の原文を確認する。
 
@@ -19,6 +19,7 @@
 
 ## 2. いつも守ること（要点。正本は上のファイル）
 
+- **前の案件の話は、利用者が出すまで持ち出さない**。台帳・記憶・履歴に残っていても、いまの依頼と関係がなければ、例にも話題にも使わない（利用者の指示 2026-12-24）。
 - **人数は依頼に必要な最小**。部下は最大7ペイン（今後も増える）。4人目以降は理由を台帳か報告に残す（orchestration.md Step 2）。
 - **外部の視点を1〜2名招く**。意見や判断を求める依頼のうち、人に影響する案（画面・通知・運用・規程など）では、`roles/` から必要な人数を選んだうえで、`roles2/` から1〜2名（影響を受ける人、次に初めて使う人）を加え、独立した意見を求める。法令・計算・コードの正しさの点検では招かない。模擬の意見なので、根拠や票には数えない（orchestration.md Step 2）。
 - **ペインの増設・起動・片付け**は `tools/spawn_panes.py`（up / status / down）。左右・上下に等分し、`--no-focus` で利用者の表示を動かさない。進行役が増やしたペインは案件の終わりに閉じてよい。利用者や他案件のペインは閉じない（herdr.md 第11章）。
@@ -28,7 +29,7 @@
 - **同じ資料を読んだ部下の一致は裏付けにしない**。結論を左右する今の状態（実装の有無など）は、コード・原文・依頼元で確かめる（orchestration.md 7.1、L-016）。
 - **Codex は使用量の上限が低い**。重い役（照合・批判・懐疑・唯一の当事者）に置かない（herdr.md 第10章）。
 - **依頼元が「この AI には渡さない」と限ったら**、その AI に資料を渡さない（common.md 第2章）。
-- **協議（turn-forum）**は、始める前に `tools/forum_precheck.py`、終わったら draft.md の点検表と `tools/forum_check.py`（0 になるまで結論を書かない）。記録は `records/forums/<日付-名前>/` に残す（herdr.md 9.8）。
+- **協議（turn-forum）**は、始める前に `tools/forum_precheck.py`、終わったら draft.md の点検表と `tools/forum_check.py`（0 になるまで結論を書かない）。記録は `.local/records/forums/<日付-名前>/` に残す（手順は [playbooks/forum.md](playbooks/forum.md)）。
 - **議論と、成果物・操作の案件のたびに台帳へ1行**：`python3 tools/evolve.py add`（協議なら関門の項目も、議論でない仕事は `--kind work`）。重い出来事の合図が出たら、原因を見て規則を直すか学びを起こす（orchestration.md 13.5）。
 - **確認で止まらない**：人に聞いても「はい」以外の答えが考えにくいものは進めて、最後に報告する。聞いて止まるのは、本番への反映・外部への送信・課金・取り消せない削除・他人や他案件に影響するものだけ（orchestration.md 第9章 規則7）。
 
