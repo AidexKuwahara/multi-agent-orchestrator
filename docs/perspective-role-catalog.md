@@ -101,4 +101,4 @@ members:
 
 - Role ID は `roles/`・`roles2/` の両方で一意とする。ファイルのfront matterは `schemas/role.schema.json` に従い、`kind: persona` とする。本文版とfront matter版を一致させる。
 - 追加時には関心・質問・話し方・制約・見解を変える条件・成果物を定義する。既存の視点の `params` で対応できる場合は重複を増やさない。
-- `CLAUDE.md` の視点Roleインデックス、カタログ、スキーマ検証と実際のRole解決テストの整合を維持する。
+- [role-index.md](role-index.md) の視点Roleインデックス、カタログ、スキーマ検証と実際のRole解決テストの整合を維持する。

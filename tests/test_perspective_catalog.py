@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""roles2/ の定義、カタログとCLAUDE.mdの索引を照合する。"""
+"""roles2/ の定義、カタログと docs/role-index.md の索引を照合する。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import compose_team as ct  # noqa: E402
 
 
 class PerspectiveCatalogTest(unittest.TestCase):
-    def test_catalog_and_claude_index_match_role_files(self) -> None:
+    def test_catalog_and_index_text_index_match_role_files(self) -> None:
         actual = {p.stem for p in (ROOT / "roles2").glob("*.md")}
         essential = {
             "ordinary_person", "homemaker", "elementary_student",
@@ -30,11 +30,14 @@ class PerspectiveCatalogTest(unittest.TestCase):
         )
         self.assertEqual(set(ids), actual)
         self.assertEqual(len(ids), len(actual))
-        claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-        section = claude.split("## 6. 視点Roleインデックス（roles2/）", 1)[1]
+        index_text = (ROOT / "docs" / "role-index.md").read_text(encoding="utf-8")
+        section = index_text.split("## 6. 視点Roleインデックス（roles2/）", 1)[1]
         index_ids = re.findall(r"— \x60([a-z][a-z0-9_]*)\x60", section)
         self.assertEqual(set(index_ids), actual)
         self.assertEqual(len(index_ids), len(actual))
+        jobs = index_text.split("## 6. 視点Roleインデックス（roles2/）", 1)[0]
+        job_ids = re.findall(r"— \x60([a-z][a-z0-9_]*)\x60", jobs)
+        self.assertEqual(sorted(job_ids), sorted(p.stem for p in (ROOT / "roles").glob("*.md")))
         existing = {p.stem for p in (ROOT / "roles").glob("*.md")}
         self.assertFalse(actual & existing)
         for role_id in sorted(actual):
