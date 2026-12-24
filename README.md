@@ -6,6 +6,17 @@
 
 **仕組みの図解と、何がどう進化したかは [docs/EVOLUTION.md](docs/EVOLUTION.md) を参照。** 進化の1件ごとはラベル「進化」の Issue、残っている課題はラベル「課題」の Issue にある。
 
+## 別の PC で使うとき
+
+賢者は案件に依存しない。案件の話は PC ごとの場所に残り、リポジトリには入らない。
+
+1. **`git clone` で持っていく**（フォルダごとコピーしない）。コピーすると、案件の台帳や資料が入った `.local/` と、会話の記録 `herdrlog.md` が付いてくる。コピーで持ってきたときは、起動する前にこの2つを外す。
+2. Claude の記憶（`~/.claude/projects/…/memory/`）も PC ごとの物で、案件の話が入っている。持っていかない。
+3. `.local/deny-words.txt` を新しく作る（1行1語。その PC の案件の名前・顧客名など、リポジトリに書いてはいけない語）。
+4. `python3 tools/evolve.py brief` を実行し、「この PC の台帳はまだ空」と出ることを確かめる。
+
+リポジトリに案件の名前が混ざっていないかは、`python3 tools/evolve.py scan --all` で確かめられる。
+
 ## 構想
 
 単に複数のAIを接続するのではなく、AgentとRoleを分離し、役割・専門性・責任・権限・判断基準を明確にする。目的に応じて仮想組織を編成し、市場調査から製品企画、設計、開発、検証、改善までを支援する。
@@ -40,7 +51,7 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 | [forum-agenda-template.md](playbooks/forum-agenda-template.md) | 協議（turn-forum）の議題の末尾に貼る共通の約束と、議題ごとの許可の欄 |
 | [lessons.md](playbooks/lessons.md) | 学びの台帳。失敗・原因・規則・根拠と、防ぐ失敗の「出来事のタグ」 |
 
-議論1回ごとの記録は [records/consults.jsonl](records/consults.jsonl) に残し、[tools/evolve.py](tools/evolve.py) で始める前の確認（brief）、記録（add）、見直しの合図（review）を行う（[orchestration.md](playbooks/orchestration.md) 13.5）。
+議論や案件1回ごとの記録は、PC ごとの `.local/records/consults.jsonl`（git に載らない）に残し、[tools/evolve.py](tools/evolve.py) で始める前の確認（brief）、記録（add）、見直しの合図（review）を行う（[orchestration.md](playbooks/orchestration.md) 13.5）。
 
 ### Role一覧
 
