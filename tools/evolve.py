@@ -13,6 +13,7 @@
         --evidence "当時の記録のみ"                      # 議論が終わったら足す
     python3 tools/evolve.py add --name 原稿の作り直し --kind work --role maker=claude --reworks 2 \\
         --no-incident "渡した後の知らせと harvest の候補を読んだ" --evidence "当時の記録のみ"
+    python3 tools/evolve.py backup                      # 台帳を別の場所に写す（add などの後は自動）
     python3 tools/evolve.py harvest                     # 会話の記録から訂正の発言を拾う（書かない）
     python3 tools/evolve.py scan [--base main | --all]  # コミット前に、差分（か全部）を伏せる語の検査に通す
     python3 tools/evolve.py add --name … --kind ask-many --from-ledger /abs/ledger.json \\
@@ -55,6 +56,7 @@ import datetime as _dt
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import unicodedata
@@ -527,6 +529,61 @@ def render_gates(rows: list[dict[str, Any]]) -> str:
 # ---------------------------------------------------------------- コマンド
 
 
+def backup_dir() -> Path | None:
+    """写しを置く親フォルダ。.local/backup-dir.txt（1行、PC ごと）に書く。無ければ写さない。"""
+    conf = main_root() / ".local" / "backup-dir.txt"
+    if not conf.is_file():
+        return None
+    line = conf.read_text(encoding="utf-8").strip()
+    return Path(line) if line else None
+
+
+def backup_ledger(ledger: Path, parent: Path, host: str | None = None) -> Path:
+    """台帳を <親>/kenja/<PC の名前>/ に写す。最新の1つと、日ごとの1つ。
+
+    親フォルダが無ければ作らない（共有フォルダがつながっていないときに、手元へ書かないため）。
+    写しのほうが台帳より進んでいる・食い違うときは、台帳が壊れた疑いがあるので上書きしない。
+    """
+    if not parent.is_dir():
+        raise InputError(f"写しの置き場が無い（共有フォルダがつながっているか確かめる）：{parent}")
+    data = ledger.read_bytes()
+    target = parent / "kenja" / re.sub(r"[^\w.-]", "_", host or socket.gethostname())
+    target.mkdir(parents=True, exist_ok=True)
+    latest = target / "consults.jsonl"
+    if latest.exists() and not data.startswith(latest.read_bytes()):
+        raise InputError(f"写しに、いまの台帳に無い行がある。台帳が欠けていないか確かめる：{latest}")
+    for name in (f"consults-{_dt.date.today():%Y%m%d}.jsonl", "consults.jsonl"):
+        part = target / (name + ".part")
+        part.write_bytes(data)
+        if part.read_bytes() != data:
+            raise InputError(f"写しの中身が合わない：{part}")
+        os.replace(part, target / name)
+    return latest
+
+
+def backup_after_write(ledger: Path) -> None:
+    """台帳に書いた後の自動の写し。失敗しても台帳は書けているので、注意だけ出す。"""
+    if ledger.resolve() != LEDGER.resolve():
+        return
+    parent = backup_dir()
+    if parent is None:
+        return
+    try:
+        backup_ledger(ledger, parent)
+    except (InputError, OSError) as err:
+        print(f"注意：台帳には書いたが、写しを取れなかった（{err}）", file=sys.stderr)
+
+
+def cmd_backup(args: argparse.Namespace) -> int:
+    parent = args.to or backup_dir()
+    if parent is None:
+        raise InputError("写しの置き場が決まっていない（.local/backup-dir.txt に1行で書くか、--to で渡す）")
+    if not args.ledger.is_file():
+        raise InputError("台帳がまだ無い")
+    print(f"台帳を写した：{backup_ledger(args.ledger, parent)}")
+    return 0
+
+
 def deny_or_stop(args: argparse.Namespace) -> list[str]:
     deny = load_deny_words(args.deny_list)
     if deny is None:
@@ -644,6 +701,7 @@ def cmd_add(args: argparse.Namespace) -> int:
         raise InputError("関門の項目は --kind forum のときだけ")
     check_private(row, deny_or_stop(args))
     append_row(row, args.ledger)
+    backup_after_write(args.ledger)
     print(json.dumps({"added": row["id"]}, ensure_ascii=False))
     return 0
 
@@ -667,6 +725,7 @@ def cmd_amend(args: argparse.Namespace) -> int:
         raise InputError("amend は --changed か --incident を1つ以上")
     check_private(row, deny_or_stop(args))
     append_row(row, args.ledger)
+    backup_after_write(args.ledger)
     print(json.dumps({"added": row["id"], "ref": args.ref}, ensure_ascii=False))
     return 0
 
@@ -681,6 +740,7 @@ def cmd_review(args: argparse.Namespace) -> int:
                "date": args.date or _dt.date.today().isoformat(), "note": args.note.strip()}
         check_private(row, deny_or_stop(args))
         append_row(row, args.ledger)
+        backup_after_write(args.ledger)
         print(json.dumps({"added": row["id"], "type": "review"}, ensure_ascii=False))
     return 0
 
@@ -870,6 +930,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--deny-list")
     r.add_argument("--no-deny-list", action="store_true")
 
+    k = sub.add_parser("backup", help="台帳を、共有フォルダなど別の場所に写す")
+    k.add_argument("--to", type=Path, help="置き場の親フォルダ。無ければ .local/backup-dir.txt")
+
     h = sub.add_parser("harvest", help="会話の記録から訂正の発言を拾い、書き漏れの候補を画面に出す")
     h.add_argument("--transcript", type=Path)
     h.add_argument("--since", help="YYYY-MM-DD。無ければ前回の見直しの日")
@@ -897,6 +960,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_amend(args)
         if args.cmd == "review":
             return cmd_review(args)
+        if args.cmd == "backup":
+            return cmd_backup(args)
         if args.cmd == "harvest":
             return cmd_harvest(args)
         if args.cmd == "scan":

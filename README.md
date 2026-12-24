@@ -13,7 +13,8 @@
 1. **`git clone` で持っていく**（フォルダごとコピーしない）。コピーすると、案件の台帳や資料が入った `.local/` と、会話の記録 `herdrlog.md` が付いてくる。コピーで持ってきたときは、起動する前にこの2つを外す。
 2. Claude の記憶（`~/.claude/projects/…/memory/`）も PC ごとの物で、案件の話が入っている。持っていかない。
 3. `.local/deny-words.txt` を新しく作る（1行1語。その PC の案件の名前・顧客名など、リポジトリに書いてはいけない語）。
-4. `python3 tools/evolve.py brief` を実行し、「この PC の台帳はまだ空」と出ることを確かめる。
+4. 台帳の写しを残すなら、`.local/backup-dir.txt` に置き場のフォルダを1行で書く。PC の名前ごとに分かれるので、ほかの PC の写しとは混ざらない。
+5. `python3 tools/evolve.py brief` を実行し、「この PC の台帳はまだ空」と出ることを確かめる。
 
 リポジトリに案件の名前が混ざっていないかは、`python3 tools/evolve.py scan --all` で確かめられる。
 

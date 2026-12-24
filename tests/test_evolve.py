@@ -488,6 +488,51 @@ class WorktreeRootTest(unittest.TestCase):
             self.assertEqual(evolve.main_root(), Path("/w/repo"))
 
 
+class BackupTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.env = Env()
+        self.addCleanup(self.env.close)
+        self.parent = Path(self.env.tmp.name) / "共有"
+
+    def latest(self) -> Path:
+        return next((self.parent / "kenja").glob("*/consults.jsonl"))
+
+    def test_copy_follows_the_ledger_and_never_goes_back(self) -> None:
+        self.env.add("a")
+        self.assertEqual(self.env.run("backup", "--to", str(self.parent))[0], 1)  # つながっていない
+        self.assertFalse(self.parent.exists())
+        self.parent.mkdir()
+        self.assertEqual(self.env.run("backup", "--to", str(self.parent))[0], 0)
+        self.env.add("b")
+        self.assertEqual(self.env.run("backup", "--to", str(self.parent))[0], 0)
+        good = self.env.ledger.read_bytes()
+        self.assertEqual(self.latest().read_bytes(), good)
+        self.assertEqual(len(list(self.latest().parent.iterdir())), 2)
+        self.env.ledger.write_bytes(good.splitlines(keepends=True)[0])  # 台帳が欠けた
+        rc, _, err = self.env.run("backup", "--to", str(self.parent))
+        self.assertEqual(rc, 1)
+        self.assertIn("欠けていないか", err)
+        self.assertEqual(self.latest().read_bytes(), good)
+
+    def test_automatic_copy_after_writing_and_failure_is_only_a_warning(self) -> None:
+        with mock.patch.object(evolve, "LEDGER", self.env.ledger), \
+                mock.patch.object(evolve, "backup_dir", return_value=self.parent):
+            rc, _, err = self.env.add("a")
+            self.assertEqual(rc, 0)
+            self.assertIn("写しを取れなかった", err)
+            self.parent.mkdir()
+            self.assertEqual(self.env.add("b")[0], 0)
+            self.env.run("amend", "--ref", "c0001", "--incident", "relay-error=x", "--evidence", "x")
+            self.env.run("review", "--mark", "--note", "済み")
+        self.assertEqual(self.latest().read_bytes(), self.env.ledger.read_bytes())
+
+    def test_other_ledgers_are_not_copied(self) -> None:
+        self.parent.mkdir()
+        with mock.patch.object(evolve, "backup_dir", return_value=self.parent):
+            self.env.add("試験の台帳")
+        self.assertEqual(list(self.parent.iterdir()), [])
+
+
 class PortableTest(unittest.TestCase):
     """別の PC に clone したとき、前の案件の話が付いてこないこと。"""
 
