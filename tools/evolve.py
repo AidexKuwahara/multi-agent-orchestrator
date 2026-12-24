@@ -106,6 +106,7 @@ TAGS: dict[str, str] = {
     "irreversible-before-check": "食い違いや未確認を残したまま、取り消しにくい操作をした・賛成した",
     "split-authority": "許可や決定を、2か所で聞いた・決める権限の無い人に聞いた",
     "bulk-replace": "語の一括置換で、変えてはいけない所まで変わった",
+    "retry-overrun": "回数を決めずに繰り返し、共有の上限や環境に負担をかけた",
     "requester-overturned": "依頼元の推薦を覆した（根拠つき）",
 }
 
