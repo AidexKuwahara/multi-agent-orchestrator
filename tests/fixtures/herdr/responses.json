@@ -1,8 +1,27 @@
 {
   "herdr_version": "0.9.27",
   "recorded": "2026-12-22",
-  "note": "実物の応答の形の見本。値は架空。配列は全要素の項目を合わせた1件にした（agent・agent_session などは無いペインもある）。null は、成功しても何も出力しないコマンド",
+  "note": "実物の応答の形の見本。値は架空。配列は全要素の項目を合わせた1件にした（agent・agent_session などは無いペインもある）。null は、成功しても何も出力しないコマンド。agent queue は 2026-12-24 に herdr 0.9.30 で記録した",
   "responses": {
+    "agent queue": {
+      "id": "example",
+      "result": {
+        "items": [
+          {
+            "chars": 6,
+            "enqueued_unix_ms": 1,
+            "finished_unix_ms": 2,
+            "id": "q-example-1",
+            "pane_id": "w1:p1",
+            "position": 1,
+            "state": "delivered",
+            "target": "w1:p1",
+            "waiting_reason": "agent_working"
+          }
+        ],
+        "type": "agent_queue"
+      }
+    },
     "agent start": {
       "id": "example",
       "result": {
