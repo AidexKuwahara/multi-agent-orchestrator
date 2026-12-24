@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""議論の台帳（records/consults.jsonl）を足し、読み、見直しの合図を出す。
+"""議論の台帳（.local/records/consults.jsonl。PC ごと、git に載せない）を足し、読み、見直しの合図を出す。
 
 議論1回（協議・軽い相談・1人への質問・直接対話）ごとに1行を足し、たまった行と
 学びの台帳（playbooks/lessons.md）を突き合わせて、「同じ失敗が繰り返された」
@@ -14,12 +14,12 @@
     python3 tools/evolve.py add --name 原稿の作り直し --kind work --role maker=claude --reworks 2 \\
         --no-incident "渡した後の知らせと harvest の候補を読んだ" --evidence "当時の記録のみ"
     python3 tools/evolve.py harvest                     # 会話の記録から訂正の発言を拾う（書かない）
-    python3 tools/evolve.py scan [--base main]          # コミット前に、差分を伏せる語の検査に通す
+    python3 tools/evolve.py scan [--base main | --all]  # コミット前に、差分（か全部）を伏せる語の検査に通す
     python3 tools/evolve.py add --name … --kind ask-many --from-ledger /abs/ledger.json \\
         --evidence "当時の記録のみ"                      # herdr-turns の --ledger-out から役と出来事を読む
     python3 tools/evolve.py amend --ref c0007 --incident ...   # 後から分かったことを足す
     python3 tools/evolve.py review [--mark]             # 見直しの合図と観察を出す
-    python3 tools/evolve.py gates                       # 協議の関門の表（forum-gates.md の続き）
+    python3 tools/evolve.py gates                       # 協議の関門の表
 
 自己進化の範囲（playbooks/orchestration.md 13.5）
     - この道具は合図と観察を出すだけで、規則・手順書・台帳を書き換えない。規則を直す・
@@ -63,7 +63,15 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-LEDGER = ROOT / "records" / "consults.jsonl"
+def main_root() -> Path:
+    """worktree（.local/wt/<名前>）で動いていれば、元の作業フォルダを返す。"""
+    if ROOT.parent.name == "wt" and ROOT.parent.parent.name == ".local":
+        return ROOT.parents[2]
+    return ROOT
+
+
+# 台帳は案件の話を含むので、git に載せず PC ごとに持つ（別の PC では空から始まる）
+LEDGER = main_root() / ".local" / "records" / "consults.jsonl"
 LESSONS = ROOT / "playbooks" / "lessons.md"
 DEFAULT_DENY = ROOT / ".local" / "deny-words.txt"  # .gitignore 済み
 
@@ -72,7 +80,7 @@ KINDS = ("forum", "ask-many", "ask", "dialog", "work")
 SEVERITIES = ("重", "軽")
 JST = _dt.timezone(_dt.timedelta(hours=9))
 SILENT_RUN = 3  # 失敗の記入が無い議論が何回続いたら、書き漏れを疑うか
-REVIEW_EVERY = 5  # 前回の見直しから何行で見直しを促すか（forum-gates.md の「5回分」を引き継ぐ）
+REVIEW_EVERY = 5  # 前回の見直しから何行で見直しを促すか
 
 # 出来事のタグ。足すときはここと lessons.md の「出来事のタグ」の行を PR で直す。
 TAGS: dict[str, str] = {
@@ -445,6 +453,8 @@ def render_brief(rows: list[dict[str, Any]], lessons: dict[str, dict[str, Any]],
         out.append(f"- **見直しの時期**：前回の見直しから {len(pending)} 回たまった。"
                    "`python3 tools/evolve.py review` を読み、合図を処置してから `review --mark` する。")
     consults = consults_only(rows)
+    if not consults:
+        out.append("- この PC の台帳はまだ空。リポジトリの学び（lessons.md）だけを使い、前の案件の話を持ち込まない。")
     if consults:
         last = consults[-1]
         out.append(f"- 直近の議論：{last['id']} {last.get('date', '')} {last.get('name', '')}"
@@ -679,13 +689,6 @@ CORRECTION_RE = re.compile(r"訂正|申し訳|誤りでした|誤っていまし
                            r"間に合わず|見落とし|先に確かめるべき|行き違い")
 
 
-def main_root() -> Path:
-    """worktree（.local/wt/<名前>）で動いていれば、元の作業フォルダを返す。"""
-    if ROOT.parent.name == "wt" and ROOT.parent.parent.name == ".local":
-        return ROOT.parents[2]
-    return ROOT
-
-
 def transcripts(since: str) -> list[Path]:
     """この作業フォルダの会話の記録のうち、since（JST の日）以後に更新された物。古い順。"""
     slug = re.sub(r"[^A-Za-z0-9]", "-", str(main_root()))
@@ -771,9 +774,31 @@ def added_lines(diff: str) -> list[tuple[str, int, str]]:
     return out
 
 
+def scan_all(repo: Path, deny: list[str]) -> int:
+    """git に載っている全部のファイルに、伏せる語が残っていないかを見る（形だけの検査は試験の値に当たるので外す）。"""
+    res = subprocess.run(["git", "ls-files", "-z"], cwd=repo, capture_output=True, check=False)
+    if res.returncode != 0:
+        raise InputError(f"git ls-files が失敗した（{res.stderr.decode('utf-8', 'replace').strip()}）")
+    words = [w for w in map(_norm, deny) if w]
+    names = [n for n in res.stdout.decode("utf-8", "replace").split("\0") if n]
+    hits = [f"{n}: ファイル名" for n in names if any(w in _norm(n) for w in words)]
+    for name in names:
+        path = repo / name
+        if path.is_file():
+            for n, text in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if any(w in _norm(text) for w in words):
+                    hits.append(f"{name}:{n}")
+    for h in hits:
+        print(h)
+    print(f"ファイル {len(names)}、伏せる語が見つかった所 {len(hits)}（過去の履歴・Issue・PR は見ていない）")
+    return 1 if hits else 0
+
+
 def cmd_scan(args: argparse.Namespace) -> int:
     """これからコミット・PR にする差分の、足した行とファイル名を伏せる語の検査に通す。"""
     deny = deny_or_stop(args)
+    if args.all:
+        return scan_all(args.repo, deny)
     scope = [f"{args.base}...HEAD"] if args.base else ["--cached"]
 
     def diff(*options: str) -> str:
@@ -816,7 +841,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--incident", action="append", default=[], help="タグ[:重|:軽]=一言")
     a.add_argument("--no-incident", help="失敗が無かったときに必ず書く。何を見て無いと言えるか")
     a.add_argument("--reworks", help="work だけ：渡した後に直して渡し直した回数か、不明")
-    a.add_argument("--evidence", help="根拠のパス（records/forums/… など）か「当時の記録のみ」")
+    a.add_argument("--evidence", help="根拠のパス（.local/records/forums/… など）か「当時の記録のみ」")
     a.add_argument("--requester", help="依頼元の種類（例 人間・他案件のペイン）")
     a.add_argument("--recommendation", choices=("そのまま", "修正して採用", "覆した", "推薦なし"))
     a.add_argument("--minutes", help="所要（測っていなければ書かない。推測で埋めない）")
@@ -851,6 +876,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("scan", help="コミット前に、差分の足した行を伏せる語の検査に通す")
     c.add_argument("--base", help="この枝との差を見る（例 main）。無ければ git add した分")
+    c.add_argument("--all", action="store_true", help="差分でなく、git に載っている全部のファイルを見る")
     c.add_argument("--repo", type=Path, default=ROOT)
     c.add_argument("--deny-list")
     c.add_argument("--no-deny-list", action="store_true")

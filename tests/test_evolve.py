@@ -488,8 +488,40 @@ class WorktreeRootTest(unittest.TestCase):
             self.assertEqual(evolve.main_root(), Path("/w/repo"))
 
 
+class PortableTest(unittest.TestCase):
+    """別の PC に clone したとき、前の案件の話が付いてこないこと。"""
+
+    def test_case_records_are_not_tracked(self) -> None:
+        res = subprocess.run(["git", "ls-files", "records", ".local"], cwd=ROOT, capture_output=True, text=True)
+        if res.returncode != 0:
+            self.skipTest("git の作業フォルダではない")
+        tracked = res.stdout.split()
+        self.assertNotIn("records/consults.jsonl", tracked)
+        self.assertEqual([t for t in tracked if t.startswith(".local/")], [])
+        self.assertIn(".local", evolve.LEDGER.parts)
+
+    def test_empty_ledger_says_so(self) -> None:
+        env = Env()
+        self.addCleanup(env.close)
+        rc, out, _ = env.run("brief")
+        self.assertEqual(rc, 0)
+        self.assertIn("この PC の台帳はまだ空", out)
+        self.assertNotIn("直近の議論", out)
+
+    def test_scan_all_finds_words_in_old_files(self) -> None:
+        t = ScanTest("test_names_without_added_lines_are_checked")
+        t.setUp()
+        self.addCleanup(t.doCleanups)
+        rc, out, _ = t.scan("--all")
+        self.assertEqual(rc, 1)
+        self.assertIn("a.md:1", out)
+        self.assertNotIn("商事", out)
+        (t.repo / "a.md").write_text("問題のない行\n", encoding="utf-8")
+        self.assertEqual(t.scan("--all")[0], 0)
+
+
 class RepositoryLedgerTest(unittest.TestCase):
-    """リポジトリの実物の台帳と学びの台帳が、道具と食い違っていないこと。"""
+    """この PC の台帳（あれば）とリポジトリの学びの台帳が、道具と食い違っていないこと。"""
 
     def test_every_lesson_has_a_tag_line_with_known_tags(self) -> None:
         lessons = evolve.load_lessons()
