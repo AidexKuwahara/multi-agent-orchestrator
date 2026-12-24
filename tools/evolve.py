@@ -11,6 +11,10 @@
         --changed user="返事に直し方の手順を足した（a_user.md）" \\
         --incident subordinate-fact-miss:重="照合役が原文の記載を見落とした" \\
         --evidence "当時の記録のみ"                      # 議論が終わったら足す
+    python3 tools/evolve.py add --name 原稿の作り直し --kind work --role maker=claude --reworks 2 \\
+        --no-incident "渡した後の知らせと harvest の候補を読んだ" --evidence "当時の記録のみ"
+    python3 tools/evolve.py harvest                     # 会話の記録から訂正の発言を拾う（書かない）
+    python3 tools/evolve.py scan [--base main]          # コミット前に、差分を伏せる語の検査に通す
     python3 tools/evolve.py add --name … --kind ask-many --from-ledger /abs/ledger.json \\
         --evidence "当時の記録のみ"                      # herdr-turns の --ledger-out から役と出来事を読む
     python3 tools/evolve.py amend --ref c0007 --incident ...   # 後から分かったことを足す
@@ -27,8 +31,8 @@
 
 出来事は自己申告
     出来事（--incident）は進行役が書く。協議では、forum_check.py の点検の対象と RESULT.md の
-    一覧（届かなかった反論・受理しなかった投稿・未回答の質問）を見てから add する。機械の
-    出力からの自動の取り込みは、台帳がたまって手で書く漏れが見えてから決める（L-013）。
+    一覧（届かなかった反論・受理しなかった投稿・未回答の質問）を見てから add する。失敗が無い
+    ときは --no-incident に見た物を書く（書かないと足せない）。
     見直しの印の前後は、ファイルの行の順で決める（--date ではない）。行を並べ替えない。
 
 伏せる語の検査
@@ -51,6 +55,7 @@ import datetime as _dt
 import json
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from collections import Counter, defaultdict
@@ -62,8 +67,11 @@ LEDGER = ROOT / "records" / "consults.jsonl"
 LESSONS = ROOT / "playbooks" / "lessons.md"
 DEFAULT_DENY = ROOT / ".local" / "deny-words.txt"  # .gitignore 済み
 
-KINDS = ("forum", "ask-many", "ask", "dialog")
+# work は、議論ではなく成果物（原稿・画像・コード・判断）を作って渡した案件・操作（13.5）。
+KINDS = ("forum", "ask-many", "ask", "dialog", "work")
 SEVERITIES = ("重", "軽")
+JST = _dt.timezone(_dt.timedelta(hours=9))
+SILENT_RUN = 3  # 失敗の記入が無い議論が何回続いたら、書き漏れを疑うか
 REVIEW_EVERY = 5  # 前回の見直しから何行で見直しを促すか（forum-gates.md の「5回分」を引き継ぐ）
 
 # 出来事のタグ。足すときはここと lessons.md の「出来事のタグ」の行を PR で直す。
@@ -74,7 +82,7 @@ TAGS: dict[str, str] = {
     "delivery-unknown": "届いたかどうか分からなくなった",
     "context-bleed": "前の案件の会話が残って前提が混ざった",
     "usage-limit": "使用量の上限で止まった・返事が無かった",
-    "unverified-claim": "法令・規格・仕様の主張を原文で照合せずに閉じかけた",
+    "unverified-claim": "法令・仕様の主張や、今の有無・設定の値を、原文・実物で確かめずに決めた",
     "undelivered-rebuttal": "名指しの反論・質問が本人に届かなかった",
     "rejected-post": "投稿が受理されなかった",
     "unchecked-close": "close・上限を議論の終わりと読み、点検せずに結論を書きかけた",
@@ -84,6 +92,10 @@ TAGS: dict[str, str] = {
     "subordinate-fact-miss": "部下が原文の記載を見落とした・誤って断定した",
     "fake-mismatch": "テストの偽物が実物と違い、通ったのに実機で動かなかった",
     "tool-side-effect": "道具が利用者の画面・入力など意図しないものを動かした",
+    "stale-state": "止まった・終わった・古い状態を、見直さずに今の事実として伝えた",
+    "irreversible-before-check": "食い違いや未確認を残したまま、取り消しにくい操作をした・賛成した",
+    "split-authority": "許可や決定を、2か所で聞いた・決める権限の無い人に聞いた",
+    "bulk-replace": "語の一括置換で、変えてはいけない所まで変わった",
     "requester-overturned": "依頼元の推薦を覆した（根拠つき）",
 }
 
@@ -156,6 +168,8 @@ def load_deny_words(explicit: str | None = None) -> list[str] | None:
     """一覧のパスが無ければ None。"""
     raw = explicit or os.environ.get("MAO_DENY_WORDS")
     path = Path(raw).expanduser() if raw else DEFAULT_DENY
+    if not raw and not path.is_file():
+        path = main_root() / ".local" / "deny-words.txt"  # worktree では本体の一覧を使う
     if not path.is_file():
         return None
     words = []
@@ -332,6 +346,8 @@ def signals(rows: list[dict[str, Any]], lessons: dict[str, dict[str, Any]]) -> l
       「規則が防げていない疑い」、無ければ「新しい学びの候補」。
     - severe：前回の見直しの後に、重い出来事が1回でも起きた（まれだが結論を左右する
       失敗は2回を待たない）。
+    - silent：前回の見直しの後の議論が3回以上あり、直近の3回に失敗の記入が1つも無い
+      （「無かった」ではなく「書いていない」を疑う。2026-12-24 の監査）。
     処置した合図は review --mark で消える。同じ失敗がまた起きれば、また出る。
     """
     last = max((i for i, r in enumerate(rows) if r.get("type") == "review"), default=-1)
@@ -374,6 +390,14 @@ def signals(rows: list[dict[str, Any]], lessons: dict[str, dict[str, Any]]) -> l
             "consults": [cid],
             "lessons": lids,
             "message": f"重い出来事（{i['note']}）：1回でも原因を見て、規則を直すか学びを起こすかを決める",
+        })
+    fresh = [r["id"] for r in since_last_review(rows)]
+    inc = merged_incidents(rows)
+    if len(fresh) >= SILENT_RUN and not any(inc.get(c) for c in fresh[-SILENT_RUN:]):
+        out.append({
+            "kind": "silent", "tag": "-", "consults": fresh[-SILENT_RUN:], "lessons": [],
+            "message": "失敗の記入が続けて無い：`evolve.py harvest` で訂正の発言を拾い、書き漏れを amend・add で足す。"
+                       "本当に無ければ、見た物を review --mark の --note に書く",
         })
     return out
 
@@ -437,12 +461,7 @@ def render_brief(rows: list[dict[str, Any]], lessons: dict[str, dict[str, Any]],
     out += ["", "## 割り当ての前に", "",
             "- 重い役（照合・批判・懐疑・唯一の当事者）に少ない枠・Codex を置かない"
             "（runtimes/herdr.md 第10章、L-010・L-011）。協議なら forum_precheck.py を通す。",
-            "- AI の向き不向きは推奨しない。下の件数は観察で、交絡がある（L-009・L-012）。"
-            "「変わった」は記入した回だけを数える。"]
-    obs = observations(rows)
-    if obs:
-        out += ["", "| 役名 | AI | 割り当て | 指摘で結論・案が変わった |", "| --- | --- | --- | --- |"]
-        out += [f"| {r} | {a} | {n} | {m} |" for r, a, n, m in obs]
+            "- AI の向き不向きは推奨しない（L-009・L-012）。役と AI の件数の観察は review で見る。"]
     if kind:
         out += ["", f"- 今回の種類：{kind}。終わったら `python3 tools/evolve.py add --kind {kind} …` で1行足す。"]
     return "\n".join(out) + "\n"
@@ -465,7 +484,7 @@ def render_review(rows: list[dict[str, Any]], lessons: dict[str, dict[str, Any]]
     out += ["", f"## 前回の見直しの後の議論（{len(pending)} 回）", ""]
     inc = merged_incidents(rows)
     for r in pending:
-        tags = ", ".join(f"{i['tag']}({i['severity']})" for i in inc.get(r["id"], [])) or "出来事なし"
+        tags = ", ".join(f"{i['tag']}({i['severity']})" for i in inc.get(r["id"], [])) or ("出来事なし（確かめた）" if r.get("no_incident") else "出来事の記入なし")
         out.append(f"- {r['id']} {r.get('date', '')} {r.get('kind', '')} {r.get('name', '')}：{tags}")
     out += ["", "## 学びごとの状態", ""]
     for st in lesson_status(rows, lessons):
@@ -572,6 +591,29 @@ def cmd_add(args: argparse.Namespace) -> int:
         "incidents": machine_incidents + [parse_incident(s) for s in args.incident],
         "evidence": require_evidence(args.evidence),
     }
+    if args.zero_before_reply == "no" and not any(
+            i["tag"] == "unchecked-close" for i in row["incidents"]):
+        row["incidents"].append({"tag": "unchecked-close", "severity": "軽",
+                                 "note": "（道具の記録）点検が 0 になる前に返事・議事録を書いた"})
+    if args.no_incident is not None:
+        if any(re.search(r"訂正|誤り|取り消", c["what"]) for c in row["changed"]):
+            print("注意：--changed に「訂正・誤り・取り消し」がある。進行役か部下の失敗なら、"
+                  "amend --incident で足す", file=sys.stderr)
+        if row["incidents"]:
+            raise InputError("--no-incident と出来事（--incident・--from-ledger）は一緒に書けない")
+        if not args.no_incident.strip():
+            raise InputError("--no-incident には、何を見て無いと言えるかを書く")
+        row["no_incident"] = args.no_incident.strip()
+    elif not row["incidents"]:
+        raise InputError("失敗の記入が無い（道具の記録も0件）。失敗・やり直し・訂正が無かったなら --no-incident に何を見て確かめたかを書く"
+                         "（あったなら --incident。書かないと「無かった」と「書き忘れた」を区別できない）")
+    if args.kind == "work":
+        if args.reworks is None or not re.fullmatch(r"\d+|不明", args.reworks):
+            raise InputError("成果物の案件（work）は --reworks（渡した後に直して渡し直した回数。0 も書く。"
+                             "数えていなければ 不明）が要る")
+        row["reworks"] = int(args.reworks) if args.reworks != "不明" else "不明"
+    elif args.reworks is not None:
+        raise InputError("--reworks は --kind work のときだけ")
     if args.requester:
         row["requester"] = args.requester
     if args.recommendation:
@@ -633,6 +675,128 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+CORRECTION_RE = re.compile(r"訂正|申し訳|誤りでした|誤っていました|間違えて|間違いでした|取り下げ|取り消します|"
+                           r"間に合わず|見落とし|先に確かめるべき|行き違い")
+
+
+def main_root() -> Path:
+    """worktree（.local/wt/<名前>）で動いていれば、元の作業フォルダを返す。"""
+    if ROOT.parent.name == "wt" and ROOT.parent.parent.name == ".local":
+        return ROOT.parents[2]
+    return ROOT
+
+
+def transcripts(since: str) -> list[Path]:
+    """この作業フォルダの会話の記録のうち、since（JST の日）以後に更新された物。古い順。"""
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(main_root()))
+    files = (Path.home() / ".claude" / "projects" / slug).glob("*.jsonl")
+    dated = [(f.stat().st_mtime, f) for f in files]
+    return [f for m, f in sorted(dated) if _dt.datetime.fromtimestamp(m, JST).date().isoformat() >= since]
+
+
+def to_jst(stamp: str) -> str:
+    """記録の UTC の時刻を JST の「YYYY-MM-DDTHH:MM」にする。読めなければ空。"""
+    try:
+        t = _dt.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return (t if t.tzinfo else t.replace(tzinfo=_dt.timezone.utc)).astimezone(JST).isoformat()[:16]
+
+
+def corrections(path: Path, since: str) -> list[tuple[str, str]]:
+    """会話の記録から、訂正らしい文を (JST の時刻, 文) で返す。同じ文は1回だけ。"""
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(row, dict) or row.get("type") != "assistant":
+                continue
+            stamp = to_jst(str(row.get("timestamp") or ""))
+            message = row.get("message")
+            if stamp[:10] < since or not isinstance(message, dict):
+                continue
+            content = message.get("content")
+            blocks = content if isinstance(content, list) else [{"type": "text", "text": content}]
+            for b in blocks:
+                if not isinstance(b, dict) or b.get("type") != "text":
+                    continue
+                for text in re.split(r"(?<=。)|\n", str(b.get("text") or "")):
+                    text = text.strip()
+                    if CORRECTION_RE.search(text) and text not in seen:
+                        seen.add(text)
+                        out.append((stamp, text))
+    return out
+
+
+def cmd_harvest(args: argparse.Namespace) -> int:
+    """訂正の発言を画面に出すだけ。台帳には書かない（案件の名前が混ざるので、進行役が書き直して足す）。"""
+    since = args.since or max((r.get("date", "") for r in load_ledger(args.ledger) if r.get("type") == "review"),
+                              default="")
+    paths = [args.transcript] if args.transcript else transcripts(since)
+    if not paths or not all(p.is_file() for p in paths):
+        raise InputError("会話の記録が見つからない（--transcript で渡す）")
+    total = 0
+    for path in paths:
+        found = corrections(path, since)
+        total += len(found)
+        if found:
+            print(f"## {path.name}")
+        for stamp, text in found:
+            print(f"- {stamp} {text[:160]}")
+    print(f"読んだ記録 {len(paths)} 本（同じフォルダで動いた部下の会話も入る）。"
+          f"候補 {total} 件（{since or '最初'} から、時刻は JST）。台帳に無い失敗だけを、案件の名前を外して足す。"
+          "語で拾うので、漏れと無関係な文がある")
+    return 0
+
+
+def added_lines(diff: str) -> list[tuple[str, int, str]]:
+    """git diff の足した行を (ファイル, 行番号, 文) で返す。"""
+    out: list[tuple[str, int, str]] = []
+    path, n, in_hunk = "", 0, False
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            in_hunk = False
+        elif not in_hunk and line.startswith("+++ "):
+            path = line[4:].removeprefix("b/")
+        elif line.startswith("@@"):
+            m = re.match(r"@@ -\S+ \+(\d+)", line)
+            n, in_hunk = int(m.group(1)) if m else 0, True
+        elif in_hunk and line.startswith("+"):
+            out.append((path, n, line[1:]))
+            n += 1
+    return out
+
+
+def cmd_scan(args: argparse.Namespace) -> int:
+    """これからコミット・PR にする差分の、足した行とファイル名を伏せる語の検査に通す。"""
+    deny = deny_or_stop(args)
+    scope = [f"{args.base}...HEAD"] if args.base else ["--cached"]
+
+    def diff(*options: str) -> str:
+        cmd = ["git", "-c", "core.quotepath=off", "diff", *options, *scope]
+        res = subprocess.run(cmd, cwd=args.repo, capture_output=True, check=False)
+        if res.returncode != 0:
+            raise InputError(f"git diff が失敗した（{res.stderr.decode('utf-8', 'replace').strip()}）")
+        return res.stdout.decode("utf-8", "replace")
+
+    lines = added_lines(diff("--no-color", "--no-ext-diff", "--unified=0", "--src-prefix=a/", "--dst-prefix=b/"))
+    # 名前だけの変更・空ファイル・バイナリは足した行が出ないので、名前は別に取る
+    names = [n for n in diff("--name-only", "-z", "--diff-filter=d").split("\0") if n]
+    hits = [f"{path}:{n}: {'・'.join(k)}" for path, n, text in lines if (k := scan_text(text, deny))]
+    hits += [f"{path}: ファイル名に{'・'.join(k)}" for path in names if (k := scan_text(path, deny))]
+    for h in hits:
+        print(h)
+    print(f"足した行 {len(lines)}、ファイル {len(names)}、見つかった所 {len(hits)}"
+          "（バイナリの中身・コミットの文・PR の本文は見ていない）")
+    if not names:
+        print("注意：差分が空。git add の後か、--base main を付けて実行する", file=sys.stderr)
+    return 1 if hits else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="議論の台帳と見直しの合図")
     p.add_argument("--ledger", type=Path, default=LEDGER)
@@ -650,6 +814,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="herdr-turns の --ledger-out の JSON。役と、機械で分かった出来事を読む（--role が優先）")
     a.add_argument("--changed", action="append", default=[], help="役名=その役の指摘で結論・案が何と変わったか（根拠）")
     a.add_argument("--incident", action="append", default=[], help="タグ[:重|:軽]=一言")
+    a.add_argument("--no-incident", help="失敗が無かったときに必ず書く。何を見て無いと言えるか")
+    a.add_argument("--reworks", help="work だけ：渡した後に直して渡し直した回数か、不明")
     a.add_argument("--evidence", help="根拠のパス（records/forums/… など）か「当時の記録のみ」")
     a.add_argument("--requester", help="依頼元の種類（例 人間・他案件のペイン）")
     a.add_argument("--recommendation", choices=("そのまま", "修正して採用", "覆した", "推薦なし"))
@@ -657,8 +823,8 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--precheck-rc")
     a.add_argument("--precheck-note")
     a.add_argument("--check-rc")
-    a.add_argument("--zero-before-reply")
-    a.add_argument("--draft-left-blank")
+    a.add_argument("--zero-before-reply", choices=("yes", "no"))
+    a.add_argument("--draft-left-blank", choices=("yes", "no"))
     a.add_argument("--date")
     a.add_argument("--deny-list")
     a.add_argument("--no-deny-list", action="store_true")
@@ -679,6 +845,16 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--deny-list")
     r.add_argument("--no-deny-list", action="store_true")
 
+    h = sub.add_parser("harvest", help="会話の記録から訂正の発言を拾い、書き漏れの候補を画面に出す")
+    h.add_argument("--transcript", type=Path)
+    h.add_argument("--since", help="YYYY-MM-DD。無ければ前回の見直しの日")
+
+    c = sub.add_parser("scan", help="コミット前に、差分の足した行を伏せる語の検査に通す")
+    c.add_argument("--base", help="この枝との差を見る（例 main）。無ければ git add した分")
+    c.add_argument("--repo", type=Path, default=ROOT)
+    c.add_argument("--deny-list")
+    c.add_argument("--no-deny-list", action="store_true")
+
     sub.add_parser("gates", help="協議の関門の表")
     return p
 
@@ -695,6 +871,10 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_amend(args)
         if args.cmd == "review":
             return cmd_review(args)
+        if args.cmd == "harvest":
+            return cmd_harvest(args)
+        if args.cmd == "scan":
+            return cmd_scan(args)
         if args.cmd == "gates":
             print(render_gates(load_ledger(args.ledger)), end="")
             return 0

@@ -6,10 +6,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -60,6 +62,9 @@ class Env:
         return rc, out.getvalue(), err.getvalue()
 
     def add(self, name: str = "相談", *extra: str, kind: str = "ask-many") -> tuple[int, str, str]:
+        # 失敗の有無は必ず書く決まりなので、どちらも無い呼び方には「無い」を足す
+        if not {"--incident", "--no-incident", "--from-ledger"} & set(extra):
+            extra += ("--no-incident", "回答ファイルを読み直した")
         return self.run("add", "--name", name, "--kind", kind, "--role", "skeptic=grok",
                         "--role", "user=claude", "--evidence", "当時の記録のみ", *extra)
 
@@ -107,13 +112,13 @@ class AddTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("--precheck-rc", err)
         rc, _, _ = self.env.add("協議", "--precheck-rc", "0", "--precheck-note", "なし", "--check-rc", "0",
-                                "--zero-before-reply", "はい", "--draft-left-blank", "いいえ", kind="forum")
+                                "--zero-before-reply", "yes", "--draft-left-blank", "no", kind="forum")
         self.assertEqual(rc, 0)
         rc, _, err = self.env.add("軽い相談", "--check-rc", "0")
         self.assertEqual(rc, 1)
         self.assertIn("forum", err)
         rc, out, _ = self.env.run("gates")
-        self.assertIn("| 協議 | 0 | なし | 0 | はい | いいえ | 未測 |", out)
+        self.assertIn("| 協議 | 0 | なし | 0 | yes | no | 未測 |", out)
 
     def test_private_text_is_not_written(self) -> None:
         cases = {
@@ -149,7 +154,7 @@ class AddTest(unittest.TestCase):
     def test_missing_deny_list_stops_unless_acknowledged(self) -> None:
         missing = str(Path(self.env.tmp.name) / "none.txt")
         base = ["add", "--name", "x", "--kind", "ask", "--role", "a=claude", "--evidence", "e",
-                "--deny-list", missing]
+                "--no-incident", "見た", "--deny-list", missing]
         rc, _, err = self.env.run(*base, deny=False)
         self.assertEqual(rc, 1)
         self.assertIn("一覧が無い", err)
@@ -315,7 +320,8 @@ class LessonAndBriefTest(unittest.TestCase):
         self.env.add("相談4")
         rc, out, _ = self.env.run("brief")
         self.assertIn("見直しの時期", out)
-        self.assertIn("| skeptic | grok | 5 | 4 |", out)
+        self.assertNotIn("| skeptic |", out)  # 件数の表は review だけに出す
+        self.assertIn("| skeptic | grok | 5 | 4 |", self.env.run("review")[1])
         self.assertNotIn("推奨する", out)
         self.env.run("review", "--mark", "--note", "処置不要")
         rc, out, _ = self.env.run("brief")
@@ -326,6 +332,160 @@ class LessonAndBriefTest(unittest.TestCase):
         rc, _, err = self.env.run("brief")
         self.assertEqual(rc, 1)
         self.assertIn(":2:", err)
+
+
+class IncidentAndWorkTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.env = Env()
+        self.addCleanup(self.env.close)
+
+    def raw(self, *extra: str, kind: str = "ask-many") -> tuple[int, str, str]:
+        return self.env.run("add", "--name", "案件", "--kind", kind, "--role", "maker=claude",
+                            "--evidence", "当時の記録のみ", *extra)
+
+    def test_absence_of_incidents_must_be_stated(self) -> None:
+        rc, _, err = self.raw()
+        self.assertEqual(rc, 1)
+        self.assertIn("--no-incident", err)
+        self.assertEqual(self.raw("--no-incident", " ")[0], 1)
+        self.assertEqual(self.raw("--no-incident", "見た", "--incident", "relay-error=誤り")[0], 1)
+        self.assertEqual(self.env.rows(), [])
+        self.assertEqual(self.raw("--no-incident", "知らせと訂正を読み直した")[0], 0)
+        self.assertEqual(self.env.rows()[0]["no_incident"], "知らせと訂正を読み直した")
+        self.assertIn("出来事なし（確かめた）", self.env.run("review")[1])
+
+    def test_old_rows_without_statement_are_shown_as_not_filled(self) -> None:
+        self.env.ledger.write_text(json.dumps({"id": "c0001", "type": "consult", "kind": "ask", "roles": [],
+                                               "incidents": [], "evidence": "x"}) + "\n", encoding="utf-8")
+        self.assertIn("出来事の記入なし", self.env.run("review")[1])
+
+    def test_work_needs_rework_count_and_others_refuse_it(self) -> None:
+        self.assertEqual(self.raw("--no-incident", "見た", kind="work")[0], 1)
+        self.assertEqual(self.raw("--no-incident", "見た", "--reworks", "1")[0], 1)
+        self.assertEqual(self.raw("--no-incident", "見た", "--reworks", "0", kind="work")[0], 0)
+        self.assertEqual(self.env.rows()[0]["reworks"], 0)
+        self.assertEqual(self.raw("--no-incident", "見た", "--reworks=-3", kind="work")[0], 1)
+        self.assertEqual(self.raw("--no-incident", "見た", "--reworks", "不明", kind="work")[0], 0)
+
+
+class SilentAndHarvestTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.env = Env()
+        self.addCleanup(self.env.close)
+
+    def kinds(self) -> list[str]:
+        return [s["kind"] for s in evolve.signals(self.env.rows(), evolve.load_lessons(self.env.lessons))]
+
+    def test_three_silent_consults_raise_a_signal_until_filled_or_marked(self) -> None:
+        self.env.add("a"), self.env.add("b")
+        self.assertEqual(self.kinds(), [])
+        self.env.add("c")
+        self.assertEqual(self.kinds(), ["silent"])
+        self.env.run("amend", "--ref", "c0002", "--incident", "relay-error=後で分かった", "--evidence", "x")
+        self.assertEqual(self.kinds(), [])
+        self.env.add("d")
+        self.assertEqual(self.kinds(), [])  # 直近の3回（b・c・d）に b の記入がある
+        self.env.add("e")
+        self.assertEqual(self.kinds(), ["silent"])
+        self.env.run("review", "--mark", "--note", "読んで確かめた")
+        self.assertEqual(self.kinds(), [])
+
+    def test_gate_no_becomes_an_incident(self) -> None:
+        gates = ["--precheck-rc", "0", "--precheck-note", "なし", "--check-rc", "0", "--draft-left-blank", "no"]
+        rc, _, _ = self.env.add("協議", *gates, "--zero-before-reply", "no", kind="forum")
+        self.assertEqual(rc, 1)  # 「失敗なし」とは書けない
+        rc, _, _ = self.env.run("add", "--name", "協議", "--kind", "forum", "--role", "a=claude", "--evidence", "x",
+                                *gates, "--zero-before-reply", "no")
+        self.assertEqual(rc, 0)
+        self.assertEqual([i["tag"] for i in self.env.rows()[0]["incidents"]], ["unchecked-close"])
+
+    def test_correction_in_changed_is_warned(self) -> None:
+        self.assertIn("訂正", self.env.add("a", "--changed", "user=進行役の前の答えを訂正した")[2])
+
+    def test_harvest_reads_only_the_leader_and_writes_nothing(self) -> None:
+        def row(kind: str, day: str, text: str) -> str:
+            return json.dumps({"type": kind, "timestamp": f"{day}T01:02:03Z",
+                               "message": {"content": [{"type": "text", "text": text}]}}, ensure_ascii=False)
+        log = Path(self.env.tmp.name) / "log.jsonl"
+        log.write_text("\n".join([
+            row("assistant", "2026-01-01", "古い訂正です。"),
+            row("assistant", "2026-01-03", "進みました。先ほどの数は誤りでした。次へ。"),
+            row("assistant", "2026-01-03", "先ほどの数は誤りでした。"),
+            row("user", "2026-01-03", "訂正してください。"),
+            row("assistant", "2026-01-01", "日本では次の日の訂正。").replace("T01:02", "T23:30"),
+            "壊れた行", "[1]", "3", "null", '{"type": "assistant", "message": "文字列"}']), encoding="utf-8")
+        rc, out, _ = self.env.run("harvest", "--transcript", str(log), "--since", "2026-01-02")
+        self.assertEqual(rc, 0)
+        self.assertIn("候補 2 件", out)  # 1月1日 23:30（UTC）は、日本では1月2日
+        self.assertIn("先ほどの数は誤りでした。", out)
+        self.assertNotIn("進みました", out)
+        self.assertFalse(self.env.ledger.exists())
+        self.assertEqual(self.env.run("harvest", "--transcript", str(log) + ".nai")[0], 1)
+
+
+class ScanTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.env = Env()
+        self.addCleanup(self.env.close)
+        self.repo = Path(self.env.tmp.name) / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q", "-b", "main")
+        (self.repo / "a.md").write_text("架空商事の古い行\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-qm", "最初")
+
+    def git(self, *argv: str) -> None:
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t" + "@" + "example.invalid",
+                        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *argv],
+                       cwd=self.repo, check=True, capture_output=True)
+
+    def scan(self, *extra: str) -> tuple[int, str, str]:
+        return self.env.run("scan", "--repo", str(self.repo), "--deny-list", str(self.env.deny), *extra)
+
+    def test_only_added_lines_count_and_the_word_is_not_printed(self) -> None:
+        (self.repo / "a.md").write_text("架空商事の古い行\n問題のない行\n", encoding="utf-8")
+        self.git("add", ".")
+        self.assertEqual(self.scan()[0], 0)
+        (self.repo / "a.md").write_text("架空商事の古い行\n問題のない行\n架空 商事へ送る\n", encoding="utf-8")
+        self.git("add", ".")
+        rc, out, _ = self.scan()
+        self.assertEqual(rc, 1)
+        self.assertIn("a.md:3:", out)
+        self.assertNotIn("商事", out)
+
+    def test_branch_range_file_name_and_plus_lines(self) -> None:
+        self.git("switch", "-qc", "topic")
+        (self.repo / "架空商事.md").write_text("++ 架空商事\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-qm", "次")
+        self.assertIn("差分が空", self.scan()[2])
+        self.git("switch", "-q", "main")
+        (self.repo / "b.md").write_text("架空商事の、枝とは別に main で足した行\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-qm", "main が進む")
+        self.git("switch", "-q", "topic")
+        rc, out, _ = self.scan("--base", "main")
+        self.assertEqual(rc, 1)
+        self.assertIn("見つかった所 2", out)
+        self.assertEqual(self.scan("--base", "nai")[0], 1)
+
+
+    def test_names_without_added_lines_are_checked(self) -> None:
+        self.git("mv", "a.md", "架空商事の表.md")
+        (self.repo / "架空商事2.md").touch()
+        (self.repo / "架空商事3.bin").write_bytes(b"\0\1\2")
+        self.git("add", ".")
+        rc, out, _ = self.scan()
+        self.assertEqual(rc, 1)
+        self.assertIn("見つかった所 3", out)
+
+
+class WorktreeRootTest(unittest.TestCase):
+    def test_worktree_points_at_the_main_folder(self) -> None:
+        with mock.patch.object(evolve, "ROOT", Path("/w/repo/.local/wt/x")):
+            self.assertEqual(evolve.main_root(), Path("/w/repo"))
+        with mock.patch.object(evolve, "ROOT", Path("/w/repo")):
+            self.assertEqual(evolve.main_root(), Path("/w/repo"))
 
 
 class RepositoryLedgerTest(unittest.TestCase):
