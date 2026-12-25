@@ -473,7 +473,7 @@ def render_brief(rows: list[dict[str, Any]], lessons: dict[str, dict[str, Any]],
         tags = ", ".join(f"`{t}`" for t in st["tags"]) or "なし"
         out.append(f"- {st['id']} {st['title']}（{st['confirm']}。タグ {tags}。{st['note']}）")
     out += ["", "## 割り当ての前に", "",
-            "- 重い役（照合・批判・懐疑・唯一の当事者）に少ない枠・Codex を置かない"
+            "- 重い役（照合・批判・懐疑・唯一の当事者）に少ない枠を置かない。Codex は絵とデザインの校正だけに使う"
             "（runtimes/herdr.md 第10章、L-010・L-011）。協議なら forum_precheck.py を通す。",
             "- AI の向き不向きは推奨しない（L-009・L-012）。役と AI の件数の観察は review で見る。"]
     if kind:
