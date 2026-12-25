@@ -27,7 +27,7 @@
 - **役を替える前に `/clear`**（herdr.md 第2章の手順3、L-004）。飛ばしたら台帳に `context-bleed` で残す。
 - **完了の正本は回答ファイル**。通知（turn-notify・受信キュー）は補助で、届かなくても判定を止めない（herdr.md 第5章）。
 - **同じ資料を読んだ部下の一致は裏付けにしない**。結論を左右する今の状態（実装の有無など）は、コード・原文・依頼元で確かめる（orchestration.md 7.1、L-016）。
-- **Codex は使用量の上限が低い**。重い役（照合・批判・懐疑・唯一の当事者）に置かない（herdr.md 第10章）。
+- **Codex は、絵を描くことと、ある程度できたデザインの校正だけに使う**（herdr.md 第10章）。
 - **依頼元が「この AI には渡さない」と限ったら**、その AI に資料を渡さない（common.md 第2章）。
 - **協議（turn-forum）**は、始める前に `tools/forum_precheck.py`、終わったら draft.md の点検表と `tools/forum_check.py`（0 になるまで結論を書かない）。記録は `.local/records/forums/<日付-名前>/` に残す（手順は [playbooks/forum.md](playbooks/forum.md)）。
 - **議論と、成果物・操作の案件のたびに台帳へ1行**：`python3 tools/evolve.py add`（協議なら関門の項目も、議論でない仕事は `--kind work`）。重い出来事の合図が出たら、原因を見て規則を直すか学びを起こす（orchestration.md 13.5）。
