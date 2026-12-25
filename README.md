@@ -49,6 +49,7 @@ Role定義を、案件・実行環境・エージェントをまたいで使い�
 |---|---|
 | [orchestration.md](playbooks/orchestration.md) | 起動時のプロトコル、討論プロトコル、タスク管理、意思決定、品質、停止条件、報告 |
 | [forum.md](playbooks/forum.md) | 部下どうしの対話と協議の手順。使うときだけ読む |
+| [verification.md](playbooks/verification.md) | 大きな確かめ（直し→確かめの往復）の手順。使うときだけ読む |
 | [subagent-debate.md](playbooks/subagent-debate.md) | サブエージェントどうしの議論の手順。使うときだけ読む |
 | [roleplay-review.md](playbooks/roleplay-review.md) | ロールプレイ型の討論・レビューの進め方（実運用の知見） |
 | [forum-agenda-template.md](playbooks/forum-agenda-template.md) | 協議（turn-forum）の議題の末尾に貼る共通の約束と、議題ごとの許可の欄 |
