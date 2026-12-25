@@ -85,6 +85,30 @@ class AnswersTest(unittest.TestCase):
         for i in range(100):
             self.assertIn(f"行{i:03d}", shown)
 
+    def test_total_limit_holds_the_rest_unread(self) -> None:
+        # 1回の出力が大きすぎると途中で切られ、見ていない節にも印が付いた
+        self.a.unlink()
+        for i in range(5):
+            (self.dir / f"f{i}.md").write_text(f"# 節\n{'あ' * 80}印{i}\n", encoding="utf-8")
+        _, out = self.run_it("--max-chars", "170")
+        self.assertIn("まだ出していない節が", out)
+        shown = out
+        for _ in range(6):
+            shown += self.run_it("--max-chars", "170")[1]
+        for i in range(5):
+            self.assertIn(f"印{i}", shown)
+
+    def test_heading_without_hit_tells_other_unread(self) -> None:
+        code, out = self.run_it("--heading", "9回目")
+        self.assertEqual(code, 2)
+        self.assertIn("まだ読んでいない節が 2 ある", out)
+
+    def test_bom_and_inline_backticks_do_not_hide_headings(self) -> None:
+        self.a.write_text("\ufeff# 1回目\n```x``` を見た\n# 2回目\nよい\n", encoding="utf-8")
+        _, out = self.run_it()
+        self.assertIn("新しい｜1回目", out)
+        self.assertIn("新しい｜2回目", out)
+
     def test_heading_filter_leaves_others_unread(self) -> None:
         _, out = self.run_it("--heading", "2回目")
         self.assertNotIn("直った", out)

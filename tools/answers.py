@@ -12,8 +12,9 @@
     python3 tools/answers.py /abs/answers --mark-all         # 出さずに、今ある分を全部読んだことにする
 
 引数は、フォルダ（直下の *.md を見る）かファイル。複数書ける。読んだ節の後ろに書き足されたら「続き」として
-足された分だけを、途中が書き換わったら「書き換わった」として節の全部を出す。長い節は --max-chars で切り、
-切った所までしか印を付けない（次に動かすと続きが出る）。
+足された分だけを、途中が書き換わったら「書き換わった」として節の全部を出す。1回に出すのは --max-chars
+（全部の節の合計）までで、出した所までしか印を付けない。残りは「あと」として数を出し、次に動かすと続きが出る。
+**head などで出力を切らない**（切ると、見ていない所にも印が付く）。少しだけ見たいときは --peek か --max-chars を使う。
 
 印は、このリポジトリの .local/answers-read.json（git に載らない）に置く。文は残さず、長さと照合の値だけを残す。
 節が出たことは、相手の作業が終わったことを意味しない（書きかけのことがある）。終わったかは tools/pane_watch.py で見る。
@@ -21,7 +22,7 @@
 終了コード
     0  新しい節があった（--mark-all は常に 0）
     1  引数の誤り、ファイルや印を読めない
-    2  新しい節が無い
+    2  新しい節が無い（--heading で絞ったときは、ほかに残っている数も出す）
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".local" / "answers-read.json"
 HEADING = re.compile(r"^#[ \t]+(.+?)[ \t]*$")
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+FENCE = re.compile(r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})")  # 1行で閉じる ```x``` は囲みの始まりではない
 PREAMBLE = "（見出しの前）"
 
 
@@ -125,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="回答ファイルの、まだ読んでいない節だけを出す")
     p.add_argument("target", nargs="+", help="フォルダ（直下の *.md）かファイル")
     p.add_argument("--heading", default="", help="見出しにこの語を含む節だけを扱う")
-    p.add_argument("--max-chars", type=int, default=6000, help="1つの節で出す文字数の上限（既定 6000）")
+    p.add_argument("--max-chars", type=int, default=20000, help="1回に出す本文の合計の上限（既定 20000 字）")
     p.add_argument("--state", type=Path, default=STATE, help="印の置き場")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--peek", action="store_true", help="印を付けない")
@@ -136,27 +137,33 @@ def main(argv: list[str] | None = None) -> int:
         if args.max_chars < 1:
             raise InputError("--max-chars は 1 以上")
         files = find_files(args.target)
-        texts = {f: f.read_text(encoding="utf-8", errors="replace") for f in files}
+        texts = {f: f.read_text(encoding="utf-8-sig", errors="replace") for f in files}
         state = load(args.state)
     except (InputError, OSError, ValueError) as err:
         print(f"answers: {err}", file=sys.stderr)
         return 1
 
-    fresh = 0
+    fresh = others = held = 0
+    room = args.max_chars
     for path in files:
         marks = state.setdefault(str(path), {})
         for key, title, body in sections(texts[path]):
-            if args.heading not in title:
-                continue
             status, start = unread(body, marks.get(key))
             new = status != "読んだ"
+            if args.heading not in title:
+                others += new
+                continue
             fresh += new
             if args.list:
                 print(f"{path.name}｜{status}｜{title}")
                 continue
             end = len(body)
             if new and not args.mark_all:
-                end = min(end, start + args.max_chars)
+                if room <= 0:
+                    held += 1
+                    continue
+                end = min(end, start + room)
+                room -= end - start
                 print(f"===== {path.name}｜{status}｜{title}")
                 print(body[start:end].strip("\n"))
                 if end < len(body):
@@ -166,7 +173,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.mark_all:
         print(f"{fresh} 節を読んだことにした")
     elif not fresh:
-        print("新しい節は無い")
+        print("新しい節は無い" + (f"（見出しに「{args.heading}」を含まない、まだ読んでいない節が {others} ある）" if others else ""))
+    if held:
+        print(f"===== まだ出していない節が {held} ある。もう一度動かすと出る")
     if fresh and not args.peek and not args.list:
         # 出した物を失わないよう、画面に出し切ってから印を付ける
         sys.stdout.flush()
