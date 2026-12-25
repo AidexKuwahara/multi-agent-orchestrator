@@ -12,7 +12,7 @@ turn-forum に渡すのと同じ引数をそのまま渡す。協議に関係し
        名前とペインの重複なし、posts・wakes は 1 以上、付加項目は posts・wakes だけ、全員に --role。
     2. 重い役（照合役・批判役・懐疑役・唯一の当事者）に、少ない発言の枠（posts が 5 未満）を置かない。
        5 は進行役が決めた境界（2026-12-20）：規則の例は posts=3、既定は 8。変えるときは orchestration.md に書く。
-    3. 重い役に、使用量の上限が低いエージェント（Codex）を置かない（第10章）。
+    3. どの役にも Codex を置かない（用途は絵とデザインの校正だけ。利用者の判断 2026-12-25、第10章）。
        herdr pane list でペインのエージェントを確かめる。確かめられなければ注意を出す。
     4. 照合役を置くなら、議題の「## 許可の欄」に、読んでよい資料のパスか、その役（または全員）への Web の許可がある。
        「許可なし」「不許可」「読まない」「資料：なし」などの否定の行は数えない。
@@ -48,7 +48,7 @@ MIN_MEMBERS = 2
 DEFAULT_POSTS = 8  # herdr の FORUM_DEFAULT_POSTS_PER_MEMBER
 MIN_POSTS_HEAVY = 5
 NAME_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")  # herdr の TEAM_ROLE_KEY_RE
-LOW_USAGE_AGENTS = ("codex",)
+OUT_OF_FORUM_AGENTS = ("codex",)
 
 NAME_WORDS_FACTCHECK = {"factcheck", "fact", "fc", "verifier", "verify", "checker"}
 NAME_WORDS_HEAVY = NAME_WORDS_FACTCHECK | {
@@ -330,10 +330,10 @@ def check(argv: list[str], agent_lookup: Callable[[], dict[str, str]] | None = h
         if not heavy and m.posts < MIN_POSTS_HEAVY:
             notes.append(f"{m.name}（{m.pane}）は posts={m.posts}。唯一の当事者でないか、論点が狭く答えて終われる役かを確かめる"
                          "（唯一の当事者なら --sole で宣言する）")
-        if heavy and agents is not None:
+        if agents is not None:
             agent = agents.get(m.pane, "")
-            if agent in LOW_USAGE_AGENTS:
-                fail(m.name, "posts", f"{m.name}（{m.pane}）は重い役に見えるが、使用量の上限が低い {agent}（runtimes/herdr.md 第10章）")
+            if agent in OUT_OF_FORUM_AGENTS:
+                fail(m.name, "posts", f"{m.name}（{m.pane}）は {agent}。絵とデザインの校正だけに使い、協議には入れない（runtimes/herdr.md 第10章）")
             elif not agent:
                 notes.append(f"{m.name}（{m.pane}）のエージェントを herdr で確かめられなかった（ペインが無いか、エージェントを検出していない）")
         if is_factcheck(m.name, role):

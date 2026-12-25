@@ -115,6 +115,14 @@ class RulesTest(Base):
         rc, out = self.run_main(argv + ["--allow", "critic:posts=利用者の指示（観点が欠かせない）"], {"w3F:p2": "codex", "w3F:p3": "cursor"})
         self.assertEqual(rc, 0, out)
 
+    def test_light_role_on_codex_is_stopped_too(self) -> None:
+        # 用途を絵とデザインの校正に限った（利用者の判断 2026-12-25）。軽い役でも協議には入れない
+        argv = self.forum(["w3F:p2=user", "w3F:p3=pm"], ["user=使い手役", "pm=進行"])
+        rc, out = self.run_main(argv, {"w3F:p2": "codex", "w3F:p3": "cursor"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("協議には入れない", out)
+        self.assertEqual(self.run_main(argv, {"w3F:p2": "claude", "w3F:p3": "cursor"})[0], 0)
+
     def test_empty_agent_and_label_lookup(self) -> None:
         argv = self.forum(["w3F:p2=critic:posts=8", "w3F:p3=pm"], ["critic=批判役", "pm=進行"])
         rc, out = self.run_main(argv, {"w3F:p2": "", "w3F:p3": "cursor"})
