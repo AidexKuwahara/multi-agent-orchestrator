@@ -108,6 +108,7 @@ TAGS: dict[str, str] = {
     "bulk-replace": "語の一括置換で、変えてはいけない所まで変わった",
     "retry-overrun": "回数を決めずに繰り返し、共有の上限や環境に負担をかけた",
     "secret-exposed": "パスワードなどの値が、画面・会話・記録に出た",
+    "lead-bottleneck": "進行役の返事・条件・受け渡しを待って、できた物や担当が止まった",
     "requester-overturned": "依頼元の推薦を覆した（根拠つき）",
 }
 
