@@ -23,9 +23,9 @@ members:
     label: オーケストレーター（進行役）
     playbooks:
       - id: orchestration
-        version: 0.27.0
+        version: 0.28.0
       - id: lessons
-        version: 0.17.0
+        version: 0.18.0
       - id: roleplay-review
         version: 0.1.2
     # 進行役は案件の前提と、全員の知見を持つ
