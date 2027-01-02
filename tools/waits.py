@@ -7,6 +7,7 @@
   python3 tools/waits.py add --what 版Bを入れる --by 利用者 --why "版Bから数え方が変わる" \\
       --holds 版B --due 17:00 --then "前の数を控えて進める"
   python3 tools/waits.py list          # 期限を過ぎた物が先。1つでもあれば終了コード 1
+  python3 tools/waits.py renew w3 --why "いま進めると何が困るか" --due +2h   # 延ばすときは訳を書き直す
   python3 tools/waits.py done w3 --result 確定された
 
 書き足すだけの JSONL（既定は .local/records/waits.jsonl。git に載らない）。認証情報は書かない。
@@ -23,6 +24,7 @@ from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parents[1] / ".local" / "records" / "waits.jsonl"
 FMT = "%Y-%m-%d %H:%M"
+MANY_RENEWALS = 3  # これだけ延ばしたら、待ちそのものを疑う
 
 
 def parse_due(text: str, now: dt.datetime) -> dt.datetime:
@@ -55,8 +57,14 @@ def load(path: Path) -> dict[str, dict]:
             ev = json.loads(line)
             if ev["event"] == "add":
                 waits[ev["id"]] = ev
-            else:
+            elif ev["event"] == "renew":
+                w = waits[ev["id"]]
+                w["old_whys"] = [*w.get("old_whys", []), w["why"]]
+                w.update({k: ev[k] for k in ("why", "due", "then", "holds") if k in ev})
+            elif ev["event"] == "done":
                 waits[ev["id"]]["closed"] = ev
+            else:
+                raise ValueError(ev["event"])  # 知らない種類を「閉じた」と読まない
         except (ValueError, KeyError, TypeError):
             raise SystemExit(f"{path} の {i} 行目を読めません")
     return waits
@@ -70,6 +78,14 @@ def append(path: Path, make) -> dict:
         ev = make(load(path))
         f.write(json.dumps(ev, ensure_ascii=False) + "\n")
     return ev
+
+
+def open_wait(waits: dict[str, dict], wid: str) -> dict:
+    if wid not in waits:
+        raise SystemExit(f"{wid} はありません")
+    if "closed" in waits[wid]:
+        raise SystemExit(f"{wid} はもう閉じています")
+    return waits[wid]
 
 
 def span(delta: dt.timedelta) -> str:
@@ -89,6 +105,12 @@ def main(argv: list[str] | None = None, now: dt.datetime | None = None) -> int:
     a.add_argument("--holds", required=True, action="append", help="止まる物（1つずつ。繰り返す）")
     a.add_argument("--due", required=True, help="見直す時刻（17:00、+30m、日付と時刻）")
     a.add_argument("--then", required=True, help="期限が来たらどうするか")
+    r = sub.add_parser("renew", help="期限を延ばす（訳を書き直す）")
+    r.add_argument("id")
+    r.add_argument("--why", required=True, help="いまの状態で、待たずに進めると具体的に何が困るか")
+    r.add_argument("--due", required=True, help="次に見直す時刻")
+    r.add_argument("--then", help="期限が来たらどうするか（変わるときだけ）")
+    r.add_argument("--holds", action="append", help="まだ止める物（減らすときだけ。残す物を全部書く）")
     d = sub.add_parser("done", help="待ちを閉じる")
     d.add_argument("id")
     d.add_argument("--result", required=True)
@@ -108,12 +130,24 @@ def main(argv: list[str] | None = None, now: dt.datetime | None = None) -> int:
         print(f"{ev['id']} を書きました（{ev['due']} に見直す）")
         return 0
 
+    if o.cmd == "renew":
+        due = parse_due(o.due, now)
+        if due <= now:
+            raise SystemExit("期限が過ぎています。先の時刻を書いてください")
+
+        def extend(waits: dict[str, dict]) -> dict:
+            w = open_wait(waits, o.id)
+            if not o.why.strip() or o.why.strip() in {x.strip() for x in (w["why"], *w.get("old_whys", []))}:
+                raise SystemExit("前と同じ訳では延ばせません。いまの状態を見て書き直すか、待ちをやめてください")
+            ev = {"event": "renew", "id": o.id, "at": now.strftime(FMT), "why": o.why, "due": due.strftime(FMT)}
+            return ev | {k: v for k, v in (("then", o.then), ("holds", o.holds)) if v}
+        append(o.file, extend)
+        print(f"{o.id} を延ばしました（{due.strftime(FMT)} に見直す）")
+        return 0
+
     if o.cmd == "done":
         def close(waits: dict[str, dict]) -> dict:
-            if o.id not in waits:
-                raise SystemExit(f"{o.id} はありません")
-            if "closed" in waits[o.id]:
-                raise SystemExit(f"{o.id} はもう閉じています")
+            open_wait(waits, o.id)
             return {"event": "done", "id": o.id, "at": now.strftime(FMT), "result": o.result}
         append(o.file, close)
         print(f"{o.id} を閉じました")
@@ -131,6 +165,9 @@ def main(argv: list[str] | None = None, now: dt.datetime | None = None) -> int:
         print(f"{w['id']} {mark}｜{w['what']}（{w['by']} 待ち、{age}前から）")
         print(f"   止まる物：{'、'.join(w['holds'])}｜訳：{w['why']}")
         print(f"   期限が来たら：{w['then']}")
+        if times := len(w.get("old_whys", [])):
+            ask = "。待ちをやめて進められないか、止まる物を1つずつ見る" if times >= MANY_RENEWALS else ""
+            print(f"   延ばした回数：{times}{ask}")
     print(f"開いている待ち {len(rows)}、期限切れ {late}")
     return 1 if late else 0
 
