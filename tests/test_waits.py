@@ -73,6 +73,50 @@ class WaitsTest(unittest.TestCase):
                         "--holds", "版B", "--due", "17:00", "--then", "進める")
         self.assertFalse(self.file.exists())
 
+    def test_renew_needs_a_new_reason(self) -> None:
+        self.add()
+        later = NOW + dt.timedelta(hours=3)
+        for why in ("数え方が変わる", " 数え方が変わる ", " "):
+            with self.assertRaises(SystemExit):
+                self.run_at(later, "renew", "w1", "--why", why, "--due", "+2h")
+        self.assertEqual(self.run_at(later, "list")[0], 1)
+        self.run_at(later, "renew", "w1", "--why", "前の数の控えがまだ無い", "--due", "+2h")
+        rc, out = self.run_at(later, "list")
+        self.assertEqual(rc, 0)
+        self.assertIn("訳：前の数の控えがまだ無い", out)
+        self.assertIn("3時間00分前から", out)
+        self.assertIn("延ばした回数：1\n", out)
+
+    def test_renew_rejects_any_earlier_reason_and_can_narrow(self) -> None:
+        self.run_at(NOW, "add", "--what", "確認", "--by", "利用者", "--why", "訳A", "--holds", "版B",
+                    "--holds", "版C", "--due", "17:00", "--then", "聞き直す")
+        self.run_at(NOW, "renew", "w1", "--why", "訳B", "--due", "+2h", "--holds", "版C", "--then", "版Cも進める")
+        out = self.run_at(NOW, "list")[1]
+        self.assertIn("止まる物：版C｜訳：訳B", out)
+        self.assertIn("期限が来たら：版Cも進める", out)
+        with self.assertRaises(SystemExit):
+            self.run_at(NOW, "renew", "w1", "--why", "訳A", "--due", "+2h")
+
+    def test_unknown_event_is_not_read_as_closed(self) -> None:
+        self.add()
+        with open(self.file, "a", encoding="utf-8") as f:
+            f.write('{"event": "later", "id": "w1"}\n')
+        with self.assertRaises(SystemExit):
+            self.run_at(NOW, "list")
+
+    def test_many_renewals_question_the_wait(self) -> None:
+        self.add()
+        for i in range(3):
+            self.run_at(NOW, "renew", "w1", "--why", f"訳{i}", "--due", "+2h")
+        self.assertIn("延ばした回数：3。待ちをやめて", self.run_at(NOW, "list")[1])
+
+    def test_renew_only_open_waits(self) -> None:
+        self.add()
+        self.run_at(NOW, "done", "w1", "--result", "済み")
+        for wid in ("w1", "w9"):
+            with self.assertRaises(SystemExit):
+                self.run_at(NOW, "renew", wid, "--why", "別の訳", "--due", "+1h")
+
     def test_broken_line_is_reported(self) -> None:
         self.add()
         with open(self.file, "a", encoding="utf-8") as f:

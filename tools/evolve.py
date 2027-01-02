@@ -109,6 +109,8 @@ TAGS: dict[str, str] = {
     "retry-overrun": "回数を決めずに繰り返し、共有の上限や環境に負担をかけた",
     "secret-exposed": "パスワードなどの値が、画面・会話・記録に出た",
     "lead-bottleneck": "進行役の返事・条件・受け渡しを待って、できた物や担当が止まった",
+    "wrong-target": "台本や操作が、決めた相手と違う環境・ペインへ流れた",
+    "decision-gap": "渡した決めで元の困り事が残った・前の決めと食い違った",
     "requester-overturned": "依頼元の推薦を覆した（根拠つき）",
 }
 
